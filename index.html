@@ -418,6 +418,12 @@
   .bcast-pills{display:flex;flex-wrap:wrap;justify-content:center;gap:0 8px;}
   .bcast-target{background:rgba(255,171,31,0.92);color:#3a1600;}
   .bcast-target span{color:#3a1600;}
+  .bcast-pp{background:linear-gradient(180deg,#ffd54a,#e0a414);color:#2a1a00;box-shadow:0 0 14px rgba(255,213,74,0.55);animation:pp-glow 2.4s ease-in-out infinite;}
+  .bcast-pp span{color:#2a1a00;transform:none;}
+  @keyframes pp-glow{0%,100%{box-shadow:0 0 8px rgba(255,213,74,0.35);}50%{box-shadow:0 0 20px rgba(255,213,74,0.85);}}
+  @media (prefers-reduced-motion: reduce){ .bcast-pp{animation:none;} }
+  .info-banner.wicket{border-left-color:#ff3b3b;}
+  .info-banner.wicket .ib-kicker{color:#ff7a7a;}
   .bcast-lastball.lb-word.lb-break{font-size:34px;line-height:1;white-space:nowrap;}
   .bcast-fielding-label{
     font-family:"Teko",sans-serif;font-size:58px;font-weight:700;line-height:1;letter-spacing:0.02em;
@@ -1648,6 +1654,7 @@
             <div class="bcast-pills">
               <div class="bcast-overs">OVERS: <span id="bcOversA">0.0</span></div>
               <div class="bcast-overs bcast-target" id="bcTargetA" hidden>TARGET: <span id="bcTargetVal">0</span></div>
+              <div class="bcast-overs bcast-pp" id="bcPpBadge" hidden>⚡ <span id="bcPpText">POWERPLAY</span></div>
             </div>
           </div>
         </div>
@@ -2443,6 +2450,24 @@
     body.classList.add("update");
   }
 
+  // the opening powerplay (or a batting/bowling powerplay) while it is on: its name and the runs/wickets in it so far
+  function activePowerplay(m){
+    if(!m || m.isDemo || !m.score) return null;
+    var maxOv = (typeof LIMITED_OVERS !== "undefined" && LIMITED_OVERS) ? LIMITED_OVERS[m.matchType] : 0;
+    if(!maxOv) return null;
+    var balls = oversToBalls(m.score.overs);
+    var list = (m._pp && m._pp.length) ? m._pp : [{ovrfrom: 0.1, ovrto: m.matchType === "odi" ? 10 : m.matchType === "t20" ? 6 : 3}];
+    var hit = list.filter(function(p, i){
+      var type = String(p.pptype || ""), first = i === 0 || (+p.ovrfrom || 0) <= 0.1;
+      // the later "mandatory" fielding-restriction stages of an ODI are not a powerplay in the viewer's sense
+      return (first || /batting|bowling/i.test(type)) && balls >= Math.max(oversToBalls(p.ovrfrom || 0) - 1, 0) && balls < oversToBalls(p.ovrto || 0);
+    })[0];
+    if(!hit) return null;
+    var type = String(hit.pptype || "");
+    return {label: /batting/i.test(type) ? "BATTING POWERPLAY" : /bowling/i.test(type) ? "BOWLING POWERPLAY" : "POWERPLAY",
+            run: hit.run, wk: hit.wickets, to: hit.ovrto};
+  }
+
   // first innings of an ODI/T20/T10: where the score is heading at the current run rate (a broadcast staple); null otherwise
   function projectedScore(m){
     var maxOv = (typeof LIMITED_OVERS !== "undefined" && LIMITED_OVERS) ? LIMITED_OVERS[m.matchType] : 0;   // the table is set up after the first draw
@@ -2460,6 +2485,8 @@
       '<span class="tk-crr">CRR <b>' + (m.crr||0).toFixed(2) + '</b></span>'
     ];
     if(m.rrr) parts.push('<span class="tk-rrr">RRR <b>' + m.rrr.toFixed(2) + '</b></span>');
+    var ppTk = activePowerplay(m);
+    if(ppTk) parts.push('<span class="tk-need">' + ppTk.label + (ppTk.run != null ? ' <b>' + ppTk.run + '/' + (ppTk.wk || 0) + '</b>' : '') + ' · TILL OVER ' + Math.round(ppTk.to) + '</span>');
     var projTk = projectedScore(m);
     if(projTk) parts.push('<span class="tk-rrr">PROJECTED <b>' + projTk + '</b></span>');
     if(m.target && m.ballsRemaining){
@@ -2977,6 +3004,9 @@
     lastCelebrationKey = celebKey;
 
     pulseText($("bcCrr"), (m.crr||0).toFixed(2));
+    var ppNow = activePowerplay(m), ppEl = $("bcPpBadge");
+    ppEl.hidden = !ppNow;
+    if(ppNow) $("bcPpText").textContent = ppNow.label + (ppNow.run != null ? " · " + ppNow.run + "/" + (ppNow.wk || 0) : "");
     var proj = projectedScore(m);
     $("bcRrrLabel").textContent = proj ? "PROJ" : "RRR";
     pulseText($("bcRrr"), proj ? String(proj) : (m.rrr ? m.rrr.toFixed(2) : "—"));
@@ -5095,6 +5125,7 @@
       lastWicketText: cbClean(ms.lastwkt),
       win: wp && wp.team1 && wp.team2 ? [{name: wp.team1.name, pct: wp.team1.percent}, {name: wp.team2.name, pct: wp.team2.percent}] : null,
       draw: wp && wp.drawtiepercent > 0 ? wp.drawtiepercent : 0,
+      pp: (ms.pp && ms.pp.powerplay && ms.pp.powerplay.length) ? ms.pp.powerplay : null,
       comm: comm
     };
   }
@@ -5127,6 +5158,7 @@
     m.thisOver = cb.thisOver.slice();
     m.prevOver = cb.prevOver.slice();
     m._manualOverNo = cb.overNo;
+    m._pp = cb.pp;
     m.partnership = cb.pship;
     m.lastWicket = null;
     m.lastWicketText = cb.lastWicketText;
@@ -6118,6 +6150,22 @@
           sub: pr + " runs off " + (m.partnership.balls || 0) + " balls"});
       });
       if(pp == null || pr > pp) st.pship[pk] = pr;
+    }
+
+    // key moment: a wicket has fallen -> once the full-screen effect is over, say who, how and what it did to the partnership
+    var wkNow = +m.score.wkts || 0;
+    if(st.wk != null && wkNow > st.wk && !fin) st.pendingWk = {at: Date.now(), text: m.lastWicketText || "", brokeRuns: st.lastPship || 0, brokeBalls: st.lastPshipBalls || 0};
+    st.wk = wkNow;
+    if(m.partnership){ st.lastPship = +m.partnership.runs || 0; st.lastPshipBalls = +m.partnership.balls || 0; }
+    if(st.pendingWk){
+      var pw = st.pendingWk, fresh = m.lastWicketText && m.lastWicketText !== pw.text;
+      if(fresh || Date.now() - pw.at > 25000){          // the dismissal text usually lags the wicket by a poll; don't wait forever
+        st.pendingWk = null;
+        var how = fresh ? String(m.lastWicketText).replace(/\s+-\s+\d+\/\d+.*$/, "").replace(/\s{2,}/g, " ").trim() : "";
+        var tail = [(m.battingNow || "") + " " + m.score.runs + "/" + m.score.wkts + " (" + m.score.overs + ")"];
+        if(pw.brokeRuns >= 20) tail.push(pw.brokeRuns + "-run partnership broken");
+        setTimeout(function(){ queueBanner({cls: "wicket", kicker: "KEY MOMENT · WICKET", main: how || "WICKET!", sub: tail.join(" · ")}); }, 5500);
+      }
     }
 
     // end of over
