@@ -2292,7 +2292,7 @@
         '<span class="comp">'+esc(m.comp)+'</span>' +
         '<span class="teams"><span class="dot-live" style="margin-right:6px;'+(m.isDemo?'background:var(--text-faint);animation:none;box-shadow:none;':'')+'"></span>'+esc(m.chip)+(m.isDemo?'<span class="demo-tag">demo</span>':'')+'</span>' +
         '<span class="sub">'+esc(m.sub)+'</span>';
-      chip.addEventListener("click", function(){ activeId = m.id; activeInnings = null; renderCricket(); cbKickNow(); });
+      chip.addEventListener("click", function(){ activeId = m.id; activeInnings = null; rememberPick(m); renderCricket(); cbKickNow(); });
       rail.appendChild(chip);
     });
   }
@@ -4918,6 +4918,7 @@
     m._cbId = i.matchId;
     m._src = "cricbuzz";
     m.finished = /complete/i.test(String(i.state || ""));
+    m._state = String(i.state || "");
     if(i.currBatTeamId === t1.teamId) m.battingNow = t1.teamName;
     else if(i.currBatTeamId === t2.teamId) m.battingNow = t2.teamName;
     return m;
@@ -5023,12 +5024,30 @@
   // ?match=india a vs pakistan a  pins that fixture on screen (for the OBS link, where nothing can be clicked); words are matched loosely
   var pinnedTeams = [];
   try { var pinParam = new URLSearchParams(window.location.search).get("match"); if(pinParam) pinnedTeams = pinParam.split(/\s+vs\.?\s+|[,|]/i).map(cbTeamKey).filter(Boolean); } catch(e){}
+  // the match you last clicked is reopened after a reload (if it is still on, and not finished); ?match= beats it
+  var userPickKey = "";
+  try { userPickKey = localStorage.getItem("floodlight_pick") || ""; } catch(e){}
+  function pairKey(m){ return [cbTeamKey(m.teamA), cbTeamKey(m.teamB)].sort().join("|"); }
+  function rememberPick(m){
+    if(!m || m.isDemo) return;
+    userPickKey = pairKey(m);
+    try { localStorage.setItem("floodlight_pick", userPickKey); } catch(e){}
+  }
   function matchPriority(m){
-    var names = m.teamA + " " + m.teamB, p = m.finished ? -1 : 0;
+    var names = m.teamA + " " + m.teamB, p = m.finished ? -8 : 0;
+    // is the ball actually being bowled? (Cricbuzz tells us; otherwise judge by the status text)
+    var inPlay = m._state ? /progress|break|lunch|tea|drinks|rain|delay/i.test(m._state) && !/stumps/i.test(m._state)
+                          : !/stumps|won by|abandon|no result|drawn|tied/i.test(m.sub || "");
+    if(!m.finished){
+      if(inPlay) p += 10;
+      else if(/toss/i.test(m._state || "")) p += 4;
+      else if(/stumps/i.test(m._state || "") || /stumps/i.test(m.sub || "")) p -= 4;
+    }
+    if(/final/i.test(m.comp || "") && !/semi|quarter/i.test(m.comp || "")) p += 6; else if(/semi/i.test(m.comp || "")) p += 4;
+    if(userPickKey && !m.finished && pairKey(m) === userPickKey) p += 50;
     if(pinnedTeams.length){ var key = cbTeamKey(names); if(pinnedTeams.every(function(t){ return key.indexOf(t) !== -1; })) p += 100; }
     if(/\bindia\b/i.test(names)) p += 4;
     if(/u-?19|u-?23|women|emerging|legends|masters/i.test(names) || /\bA$|\bA\b/.test(names)) p -= 3;
-    if(/stumps|abandon|no result/i.test(m.sub || "")) p -= 2;
     return p;
   }
   function pickDefaultMatch(){
