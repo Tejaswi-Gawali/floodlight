@@ -1414,6 +1414,7 @@
   .tk-need{color:var(--accent);font-weight:700;}
   .tk-target{color:var(--six);}
   .tk-pship{color:var(--sky);}
+  .tk-note{color:rgba(255,255,255,0.62);font-size:0.82em;letter-spacing:0.04em;}
   .tk-bat{color:#fff;}
   .tk-bat b{color:var(--six);}
   .tk-bowl{color:#fff;}
@@ -1707,7 +1708,7 @@
 
       <div class="bcast-seg-row stats">
         <div class="bcast-seg">CRR: <b id="bcCrr">0.00</b></div>
-        <div class="bcast-seg">RRR: <b id="bcRrr">—</b></div>
+        <div class="bcast-seg"><span id="bcRrrLabel">RRR</span>: <b id="bcRrr">—</b></div>
         <div class="bcast-seg" id="bcPshipWrap">P'SHIP: <b id="bcPship">—</b></div>
         <div class="bcast-seg win-seg">
           <div class="win-pills" id="bcWinBar" hidden>
@@ -2442,6 +2443,14 @@
     body.classList.add("update");
   }
 
+  // first innings of an ODI/T20/T10: where the score is heading at the current run rate (a broadcast staple); null otherwise
+  function projectedScore(m){
+    var maxOv = (typeof LIMITED_OVERS !== "undefined" && LIMITED_OVERS) ? LIMITED_OVERS[m.matchType] : 0;   // the table is set up after the first draw
+    var balls = m.score ? oversToBalls(m.score.overs) : 0;
+    if(!maxOv || m.target || !m.crr || balls < 12 || (+m.score.wkts || 0) >= 10) return null;
+    return Math.round((+m.score.runs || 0) + m.crr * Math.max(maxOv * 6 - balls, 0) / 6);
+  }
+
   function updateTicker(m){
     var t1 = $("tickerContent1"), t2 = $("tickerContent2");
     if(!t1 || !t2) return;
@@ -2451,6 +2460,8 @@
       '<span class="tk-crr">CRR <b>' + (m.crr||0).toFixed(2) + '</b></span>'
     ];
     if(m.rrr) parts.push('<span class="tk-rrr">RRR <b>' + m.rrr.toFixed(2) + '</b></span>');
+    var projTk = projectedScore(m);
+    if(projTk) parts.push('<span class="tk-rrr">PROJECTED <b>' + projTk + '</b></span>');
     if(m.target && m.ballsRemaining){
       parts.push('<span class="tk-need">' + esc(teamCode(m.battingNow)) + ' NEED ' + Math.max(m.target - m.score.runs,0) + ' RUNS FROM ' + m.ballsRemaining + ' BALLS</span>');
     } else if(m.target){
@@ -2465,6 +2476,8 @@
       parts.push('<span class="tk-bowl">' + esc(m.bowler.name.toUpperCase()) + ' <b>' + esc(m.bowler.stat||"") + '</b></span>');
     }
     if(m.partnership) parts.push('<span class="tk-pship">PARTNERSHIP ' + m.partnership.runs + '(' + m.partnership.balls + ')</span>');
+    // plain notice for viewers (and for YouTube's rules on misleading streams): this is a score graphic, not the match video
+    if(!m.isDemo) parts.push('<span class="tk-note">FAN-MADE LIVE SCOREBOARD · NOT THE OFFICIAL BROADCAST · NO MATCH VIDEO · WIN % IS A STATISTICAL ESTIMATE</span>');
     var sep = '<span class="tk-sep">•</span>';
     var html = parts.join(sep) + sep;
     t1.innerHTML = html;
@@ -2556,8 +2569,47 @@
     noise.start(t0); noise.stop(t0+duration+0.05);
   }
 
+  /* ---- stadium crowd: a quiet murmur that swells with the action (made in the browser, no audio files) ---- */
+  var ambience = null, AMBIENCE_BASE = 0.035;
+  function startAmbience(){
+    if(ambience || !soundEnabled) return;
+    var ctx = ensureAudioCtx(); if(!ctx) return;
+    var len = ctx.sampleRate * 4, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0), b0 = 0, b1 = 0, b2 = 0;
+    for(var i = 0; i < len; i++){
+      var w = Math.random() * 2 - 1;
+      b0 = 0.99765 * b0 + w * 0.0990460; b1 = 0.96300 * b1 + w * 0.2965164; b2 = 0.57000 * b2 + w * 1.0526913;
+      d[i] = (b0 + b1 + b2 + w * 0.1848) * 0.11;
+    }
+    var src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+    var lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 650;
+    var gain = ctx.createGain(); gain.gain.value = 0;
+    src.connect(lp); lp.connect(gain); gain.connect(ctx.destination); src.start();
+    gain.gain.setTargetAtTime(AMBIENCE_BASE, ctx.currentTime, 1.2);
+    ambience = {src: src, gain: gain, lp: lp, timer: null};
+    // a slow random breathing, so it never sounds like a flat hiss
+    ambience.timer = setInterval(function(){
+      if(!ambience) return;
+      ambience.gain.gain.setTargetAtTime(AMBIENCE_BASE * (0.7 + Math.random() * 0.6), ctx.currentTime, 1.6);
+    }, 3200);
+  }
+  function stopAmbience(){
+    if(!ambience) return;
+    var a = ambience; ambience = null; clearInterval(a.timer);
+    try { a.gain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.3); } catch(e){}
+    setTimeout(function(){ try { a.src.stop(); } catch(e){} }, 1500);
+  }
+  function swellAmbience(level, seconds){
+    if(!ambience || !audioCtx) return;
+    var t = audioCtx.currentTime, g = ambience.gain.gain, f = ambience.lp.frequency;
+    g.cancelScheduledValues(t); f.cancelScheduledValues(t);
+    g.setTargetAtTime(AMBIENCE_BASE * level, t, 0.15); g.setTargetAtTime(AMBIENCE_BASE, t + seconds, 0.9);
+    f.setTargetAtTime(1800, t, 0.15);                  f.setTargetAtTime(650, t + seconds, 0.9);
+  }
+
   function playCelebrationSound(type){
     if(!soundEnabled) return;
+    startAmbience();
+    swellAmbience(type === "six" ? 3.6 : type === "four" ? 2.4 : 3, type === "six" ? 3.6 : 2.4);
     if(type === "four"){
       playTone(660,0.18,"triangle",0.22,0);
       playTone(880,0.22,"triangle",0.22,0.12);
@@ -2595,6 +2647,10 @@
   };
   function queueFx(o){
     if(SCORER_MODE || !$("boundaryFx") || prematchVisible()) return;
+    if(o.cls === "milestone" && soundEnabled){
+      startAmbience(); swellAmbience(5, 5);
+      playTone(523, 0.25, "triangle", 0.2, 0); playTone(659, 0.25, "triangle", 0.2, 0.15); playTone(784, 0.45, "triangle", 0.22, 0.3);
+    }
     fxQueue.push(o);
     if(fxQueue.length > 4) fxQueue.shift();
     pumpFx();
@@ -2921,7 +2977,9 @@
     lastCelebrationKey = celebKey;
 
     pulseText($("bcCrr"), (m.crr||0).toFixed(2));
-    pulseText($("bcRrr"), m.rrr ? m.rrr.toFixed(2) : "—");
+    var proj = projectedScore(m);
+    $("bcRrrLabel").textContent = proj ? "PROJ" : "RRR";
+    pulseText($("bcRrr"), proj ? String(proj) : (m.rrr ? m.rrr.toFixed(2) : "—"));
     pulseText($("bcPship"), m.partnership ? (m.partnership.runs + "(" + m.partnership.balls + ")") : "—");
 
     var contextEl = $("bcContextMsg");
@@ -3989,7 +4047,7 @@
   }
   function updateSoundBtn(){
     $("soundBtn").textContent = soundEnabled ? "🔊" : "🔇";
-    $("soundBtn").title = soundEnabled ? "Mute celebration sound" : "Unmute celebration sound";
+    $("soundBtn").title = soundEnabled ? "Mute crowd and celebration sound" : "Unmute crowd and celebration sound";
   }
   updateSoundBtn();
   $("soundBtn").addEventListener("click", function(){
@@ -3999,8 +4057,16 @@
     if(soundEnabled){
       ensureAudioCtx();
       playTone(660, 0.12, "triangle", 0.2, 0);
+      startAmbience();
+    } else {
+      stopAmbience();
     }
   });
+  // sound was left on last time: bring the crowd back (browsers that need a click first start it on the first click)
+  if(soundEnabled){
+    setTimeout(startAmbience, 1500);
+    document.addEventListener("click", function(){ startAmbience(); }, {once: true});
+  }
 
   $("overlayBtn").addEventListener("click", function(){ applyOverlay(true); });
 
