@@ -602,17 +602,17 @@
   .bcast-stadium.no-players .eq-side{bottom:3%;}
   .eq-bar{
     flex:1;min-height:4px;width:100%;transform-origin:left center;transform:scaleX(0.14);
-    background:linear-gradient(90deg,#2a0306 0%,#5a0a12 70%,#7a1420 100%);
+    background:linear-gradient(90deg,#2a2000 0%,#6b5200 70%,#9a7800 100%);
     border:1px solid rgba(255,255,255,0.08);border-left:none;border-radius:0 3px 3px 0;
     box-shadow:4px 0 8px rgba(0,0,0,0.35);will-change:transform;
   }
   .eq-side.right .eq-bar{
     transform-origin:right center;border-left:1px solid rgba(255,255,255,0.08);border-right:none;
     border-radius:3px 0 0 3px;box-shadow:-4px 0 8px rgba(0,0,0,0.35);
-    background:linear-gradient(270deg,#2a0306 0%,#5a0a12 70%,#7a1420 100%);
+    background:linear-gradient(270deg,#2a2000 0%,#6b5200 70%,#9a7800 100%);
   }
-  .eq-side.hot .eq-bar{background:linear-gradient(90deg,#3a0408 0%,#8e1220 65%,#d9313f 100%);}
-  .eq-side.right.hot .eq-bar{background:linear-gradient(270deg,#3a0408 0%,#8e1220 65%,#d9313f 100%);}
+  .eq-side.hot .eq-bar{background:linear-gradient(90deg,#4a3a00 0%,#d9a800 65%,#ffd54a 100%);}
+  .eq-side.right.hot .eq-bar{background:linear-gradient(270deg,#4a3a00 0%,#d9a800 65%,#ffd54a 100%);}
 
   /* small distant player silhouettes moving on the pitch, over the real photo */
   .pitch-action{position:absolute;inset:0;z-index:2;pointer-events:none;}
@@ -972,8 +972,8 @@
 
   .bcast-over-history{
     display:flex;align-items:stretch;border-radius:9px;overflow:hidden;
-    border:1px solid rgba(180,140,255,0.35);
-    background:linear-gradient(90deg,#1c0a4a,#2e1270 50%,#1c0a4a);
+    border:1px solid rgba(90,210,215,0.4);
+    background:linear-gradient(90deg,#052f35,#0a5560 50%,#052f35);
   }
   .oh-recent{
     flex-shrink:0;display:flex;align-items:center;padding:0 18px;
@@ -994,7 +994,7 @@
     min-width:34px;height:34px;padding:0 4px;border-radius:7px;flex-shrink:0;
     display:flex;align-items:center;justify-content:center;
     font-family:"Teko",sans-serif;font-size:22px;color:#fff;font-weight:700;
-    background:linear-gradient(180deg,#5a2bc0,#34118a);
+    background:linear-gradient(180deg,#1fb5bf,#0b6f78);
     box-shadow:inset 0 0 0 2px rgba(255,255,255,0.55);
   }
   .bcast-ball.four{background:linear-gradient(180deg,#ff8a2a,#d9531a);}
@@ -1012,7 +1012,7 @@
     display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;
   }
   .bcast-player-card{
-    position:relative;display:flex;align-items:stretch;min-height:132px;
+    position:relative;display:flex;align-items:stretch;min-height:150px;
     border-radius:10px;overflow:hidden;border:2px solid rgba(255,255,255,0.28);
     background:linear-gradient(100deg,#3a060c 0%,#9e1520 45%,#c81f2f 100%);
     box-shadow:0 10px 22px rgba(0,0,0,0.55);
@@ -1035,11 +1035,13 @@
   }
   @keyframes strike-shine{0%,55%{transform:translateX(-120%);} 100%{transform:translateX(120%);}}
   .bcast-player-card.on-strike .role-tag{
-    background:#ffd54a;color:#3a1600;padding:3px 10px 1px;border-radius:12px;box-shadow:0 0 12px rgba(255,213,74,0.7);
+    background:#ffd54a;color:#3a1600;padding:3px 12px 1px;border-radius:12px;box-shadow:0 0 16px rgba(255,213,74,0.85);font-size:25px;
   }
+  .bcast-player-card.on-strike .pc-name{color:#ffe27a;text-shadow:0 0 14px rgba(255,213,74,0.55);}
+  .bcast-player-card.on-strike .pscore{color:#fff3b8;text-shadow:0 0 18px rgba(255,213,74,0.7), 0 3px 0 rgba(0,0,0,0.4);}
   .bcast-player-card.on-strike .role-tag::before{content:"● ";color:#d4141c;animation:strike-dot 1s steps(2) infinite;}
   @keyframes strike-dot{50%{opacity:0.2;}}
-  .bcast-players-row.has-strike .bcast-player-card.bat:not(.on-strike){filter:brightness(0.7) saturate(0.75);}
+  .bcast-players-row.has-strike .bcast-player-card.bat:not(.on-strike){filter:brightness(0.62) saturate(0.7);}
   .bcast-players-row.has-strike .bcast-player-card.bat:not(.on-strike) .card-bat svg{animation:none;transform:rotate(30deg);}
   @media (prefers-reduced-motion: reduce){
     .bcast-player-card.on-strike{animation:none;}
@@ -1070,11 +1072,13 @@
   }
   .bcast-player-card .pc-name{
     max-width:100%;padding:4px 12px 0;
-    font-family:"Teko",sans-serif;font-size:28px;font-weight:700;color:#fff;line-height:1;
+    font-family:"Teko",sans-serif;font-size:34px;font-weight:700;color:#fff;line-height:1;
     text-transform:uppercase;letter-spacing:0.03em;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   }
-  .bcast-player-card .pc-name.long{font-size:23px;letter-spacing:0.01em;}
+  .bcast-player-card .pc-name.long{font-size:28px;letter-spacing:0.01em;}
+  .bcast-player-card .pc-name.xlong{font-size:24px;letter-spacing:0;}
+  .bcast-player-card .pc-name.xxlong{font-size:20px;letter-spacing:0;}
   .avatar{
     border-radius:50%;overflow:hidden;flex-shrink:0;
     background:radial-gradient(circle at 35% 30%,#e8c99a,#a9784a);
@@ -1106,12 +1110,13 @@
   .bcast-player-card .avatar .avatar-photo{object-position:center 20%;}
   .bcast-player-card .pscore-wrap{display:flex;align-items:baseline;gap:6px;padding:0 12px;margin-top:auto;flex-wrap:nowrap;}
   .bcast-player-card .pscore{
-    font-family:"Teko",sans-serif;font-size:50px;font-weight:700;color:#fff;line-height:0.95;white-space:nowrap;
+    font-family:"Teko",sans-serif;font-size:62px;font-weight:700;color:#fff;line-height:0.95;white-space:nowrap;
     display:inline-block;transform:skewX(-8deg);text-shadow:0 3px 0 rgba(0,0,0,0.4);
   }
-  .bcast-player-card .pballs{font-family:"Teko",sans-serif;font-size:28px;font-weight:600;color:var(--six);display:inline-block;transform:skewX(-8deg);}
-  .bcast-player-card .pstats{padding:2px 12px 7px;font-size:11px;color:rgba(255,255,255,0.75);font-family:"Work Sans",sans-serif;}
-  .bcast-player-card .pstats b{color:#fff;}
+  .bcast-player-card .pballs{font-family:"Teko",sans-serif;font-size:34px;font-weight:600;color:var(--six);display:inline-block;transform:skewX(-8deg);}
+  .bcast-player-card .pstats{padding:2px 12px 0;font-size:13px;color:rgba(255,255,255,0.8);font-family:"Work Sans",sans-serif;}
+  .bcast-player-card .pstats:last-child{padding-bottom:7px;}
+  .bcast-player-card .pstats b{color:#fff;font-size:14px;}
 
   .bcast-brand{
     display:flex;align-items:center;gap:6px;font-size:10.5px;
@@ -1339,13 +1344,13 @@
   .sc-strike.on{color:var(--six);border-color:var(--six);background:rgba(231,184,74,0.15);}
   .sc-bowl-dot{cursor:default;color:#4d9ad9;border-color:rgba(77,154,217,0.5);}
   .sc-fig{font-family:"Teko",sans-serif;font-size:22px;color:#fff;min-width:92px;text-align:right;white-space:nowrap;}
-  .sc-over{display:flex;align-items:center;gap:10px;min-height:40px;padding:6px 10px;border-radius:10px;background:rgba(46,18,112,0.55);}
+  .sc-over{display:flex;align-items:center;gap:10px;min-height:40px;padding:6px 10px;border-radius:10px;background:rgba(10,85,96,0.6);}
   .sc-over-label{font-family:"Teko",sans-serif;font-size:16px;text-transform:uppercase;color:rgba(255,255,255,0.7);flex-shrink:0;}
   .sc-pad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:4px;}
   .sc-ball{
     height:64px;border-radius:12px;border:none;cursor:pointer;
     font-family:"Teko",sans-serif;font-size:32px;font-weight:700;color:#fff;
-    background:linear-gradient(180deg,#5a2bc0,#34118a);box-shadow:inset 0 0 0 2px rgba(255,255,255,0.35);
+    background:linear-gradient(180deg,#1fb5bf,#0b6f78);box-shadow:inset 0 0 0 2px rgba(255,255,255,0.35);
   }
   .sc-ball:active{transform:scale(0.96);}
   .sc-ball.four{background:linear-gradient(180deg,#ff8a2a,#d9531a);}
@@ -1424,9 +1429,11 @@
     .card-bat{height:46px;width:16px;}
     .bcast-lastball{font-size:56px;min-height:80px;}
     .bcast-player-card .avatar{width:88px;}
-    .bcast-player-card .pc-name{font-size:22px;}
-    .bcast-player-card .pc-name.long{font-size:18px;}
-    .bcast-player-card .pscore{font-size:40px;}
+    .bcast-player-card .pc-name{font-size:26px;}
+    .bcast-player-card .pc-name.long{font-size:21px;}
+    .bcast-player-card .pc-name.xlong{font-size:18px;}
+    .bcast-player-card .pc-name.xxlong{font-size:15px;}
+    .bcast-player-card .pscore{font-size:48px;}
     .bcast-player-card .role-tag{font-size:18px;}
   }
   @media (max-width:760px){
@@ -1755,6 +1762,7 @@
               <div class="pc-name" id="bcName1">—</div>
               <div class="pscore-wrap"><span class="pscore" id="bcScore1">0</span><span class="pballs" id="bcBalls1">(0)</span><span class="card-bat" aria-hidden="true"><svg viewBox="0 0 30 92"><defs><linearGradient id="batWood1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#caa15f"/><stop offset="0.5" stop-color="#f4dfae"/><stop offset="1" stop-color="#b98c4c"/></linearGradient></defs><rect x="12" y="1" width="6" height="30" rx="2.5" fill="#1f2a44"/><path d="M12 7h6M12 12h6M12 17h6M12 22h6" stroke="#3d4f7a" stroke-width="1.4"/><path d="M11 30h8l5 4v50q0 6-9 6t-9-6V34z" fill="url(#batWood1)" stroke="#8a6431" stroke-width="1"/><path d="M15 36v48" stroke="rgba(120,80,30,0.35)" stroke-width="1.2"/></svg></span></div>
               <div class="pstats">4s <b id="bc4s1">0</b> · 6s <b id="bc6s1">0</b> · SR <b id="bcSr1">0.00</b></div>
+              <div class="pstats">In boundaries <b id="bcBd1">0</b> runs (<b id="bcBp1">0</b>%)</div>
             </div>
           </div>
           <div class="bcast-player-card bat" id="bcCard2">
@@ -1764,6 +1772,7 @@
               <div class="pc-name" id="bcName2">—</div>
               <div class="pscore-wrap"><span class="pscore" id="bcScore2">0</span><span class="pballs" id="bcBalls2">(0)</span><span class="card-bat" aria-hidden="true"><svg viewBox="0 0 30 92"><defs><linearGradient id="batWood2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#caa15f"/><stop offset="0.5" stop-color="#f4dfae"/><stop offset="1" stop-color="#b98c4c"/></linearGradient></defs><rect x="12" y="1" width="6" height="30" rx="2.5" fill="#1f2a44"/><path d="M12 7h6M12 12h6M12 17h6M12 22h6" stroke="#3d4f7a" stroke-width="1.4"/><path d="M11 30h8l5 4v50q0 6-9 6t-9-6V34z" fill="url(#batWood2)" stroke="#8a6431" stroke-width="1"/><path d="M15 36v48" stroke="rgba(120,80,30,0.35)" stroke-width="1.2"/></svg></span></div>
               <div class="pstats">4s <b id="bc4s2">0</b> · 6s <b id="bc6s2">0</b> · SR <b id="bcSr2">0.00</b></div>
+              <div class="pstats">In boundaries <b id="bcBd2">0</b> runs (<b id="bcBp2">0</b>%)</div>
             </div>
           </div>
           <div class="bcast-player-card bowl" id="bcCard3">
@@ -1772,7 +1781,8 @@
               <div class="role-header"><span class="pc-flag" id="bcFlag3"></span><span class="role-tag">Bowler</span></div>
               <div class="pc-name" id="bcName3">—</div>
               <div class="pscore-wrap"><span class="pscore" id="bcScore3">0-0</span><span class="pballs" id="bcBalls3">(0)</span><span class="rolling-ball card-ball" aria-hidden="true"><svg viewBox="0 0 100 100"><defs><radialGradient id="ballShadeCard" cx="38%" cy="32%" r="72%"><stop offset="0" stop-color="#ff6d5e"/><stop offset="0.45" stop-color="#d0181b"/><stop offset="1" stop-color="#560405"/></radialGradient><clipPath id="ballClipCard"><circle cx="50" cy="50" r="46"/></clipPath></defs><circle cx="50" cy="50" r="46" fill="url(#ballShadeCard)"/><g clip-path="url(#ballClipCard)"><g class="ball-seam"><path d="M-4 30 Q50 72 104 30" fill="none" stroke="#8a0d10" stroke-width="7"/><path d="M-4 27 Q50 69 104 27" fill="none" stroke="#fff1d0" stroke-width="1.8" stroke-dasharray="3.2 2.4"/><path d="M-4 33 Q50 75 104 33" fill="none" stroke="#fff1d0" stroke-width="1.8" stroke-dasharray="3.2 2.4"/></g></g><ellipse cx="36" cy="30" rx="15" ry="9" fill="rgba(255,255,255,0.32)"/></svg></span></div>
-              <div class="pstats">Econ <b id="bcEcon3">0.00</b></div>
+              <div class="pstats">Econ <b id="bcEcon3">0.00</b> · Maidens <b id="bcMaid3">0</b></div>
+              <div class="pstats">Balls bowled <b id="bcBowled3">0</b></div>
             </div>
           </div>
         </div>
@@ -2278,8 +2288,8 @@
   }
   function parseBowlStat(stat){
     var parts = String(stat||"").split("-");
-    if(parts.length>=4) return {score: parts[3]+"-"+parts[2], overs: parts[0]};
-    return {score:"0-0", overs:"0"};
+    if(parts.length>=4) return {score: parts[3]+"-"+parts[2], overs: parts[0], maidens: parts[1]};
+    return {score:"0-0", overs:"0", maidens:"0"};
   }
 
   function hashStr(s){
@@ -2940,6 +2950,7 @@
     markIfNewPlayer("bcCard1", b0.name);
     $("bcName1").textContent = b0.name + (b0.strike ? " *" : "");
     $("bcName1").classList.toggle("long", b0.name.length > 12);
+    fitName($("bcName1"), $("bcName1").textContent);
     $("bcCard1").classList.toggle("on-strike", !!b0.strike);
     $("bcCard1").querySelector(".role-tag").textContent = b0.strike ? "On strike" : "Batter";
     $("bcCard1").parentNode.classList.toggle("has-strike", !!(b0.strike || b1.strike));
@@ -2948,11 +2959,15 @@
     $("bc4s1").textContent = b0.fours!=null ? b0.fours : "0";
     $("bc6s1").textContent = b0.six!=null ? b0.six : "0";
     $("bcSr1").textContent = b0.sr!=null ? b0.sr : "0.00";
+    var bd1 = (b0.fours || 0) * 4 + (b0.six || 0) * 6, rn1 = +s0.runs || 0;
+    $("bcBd1").textContent = bd1;
+    $("bcBp1").textContent = rn1 ? Math.round(bd1 * 100 / rn1) : 0;
 
     $("bcAvatar2").innerHTML = playerAvatarSVG(b1.name, "bat");
     markIfNewPlayer("bcCard2", b1.name);
     $("bcName2").textContent = b1.name + (b1.strike ? " *" : "");
     $("bcName2").classList.toggle("long", b1.name.length > 12);
+    fitName($("bcName2"), $("bcName2").textContent);
     $("bcCard2").classList.toggle("on-strike", !!b1.strike);
     $("bcCard2").querySelector(".role-tag").textContent = b1.strike ? "On strike" : "Batter";
     $("bcScore2").textContent = s1.runs;
@@ -2960,6 +2975,9 @@
     $("bc4s2").textContent = b1.fours!=null ? b1.fours : "0";
     $("bc6s2").textContent = b1.six!=null ? b1.six : "0";
     $("bcSr2").textContent = b1.sr!=null ? b1.sr : "0.00";
+    var bd2 = (b1.fours || 0) * 4 + (b1.six || 0) * 6, rn2 = +s1.runs || 0;
+    $("bcBd2").textContent = bd2;
+    $("bcBp2").textContent = rn2 ? Math.round(bd2 * 100 / rn2) : 0;
 
     var bw = m.bowler || {name:"—",stat:""};
     var sw = parseBowlStat(bw.stat);
@@ -2967,9 +2985,12 @@
     markIfNewPlayer("bcCard3", bw.name);
     $("bcName3").textContent = bw.name;
     $("bcName3").classList.toggle("long", bw.name.length > 12);
+    fitName($("bcName3"), $("bcName3").textContent);
     $("bcScore3").textContent = sw.score;
     $("bcBalls3").textContent = "(" + sw.overs + ")";
     $("bcEcon3").textContent = bw.econ!=null ? bw.econ : "0.00";
+    $("bcMaid3").textContent = sw.maidens;
+    $("bcBowled3").textContent = oversToBalls(sw.overs);
 
     if(celebType) triggerCelebration(celebType);
 
@@ -3074,6 +3095,12 @@
     $("pointsTable").innerHTML = rows
       ? '<tr><th>Team</th><th>P</th><th>W</th><th>L</th><th>NRR</th><th>Pts</th><th>Form</th></tr>' + rows
       : '<tr><td style="border:none;color:var(--text-faint);padding:10px 0;">No standings available for this competition yet.</td></tr>';
+  }
+
+  // the biggest name size that fits the card: wide enough for short names, shrinking for long ones, never cut off
+  function fitName(el, text){
+    var w = ((el.parentNode && el.parentNode.clientWidth) || 255) - 24;   // the card body, not the name itself (that shrinks to its text)
+    el.style.fontSize = Math.max(14, Math.min(34, Math.floor(w * 1.85 / Math.max(String(text).length, 1)))) + "px";
   }
 
   function renderCricket(){
