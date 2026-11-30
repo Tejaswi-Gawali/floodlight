@@ -5144,6 +5144,7 @@
       lastWicketText: cbClean(ms.lastwkt),
       win: wp && wp.team1 && wp.team2 ? [{name: wp.team1.name, pct: wp.team1.percent}, {name: wp.team2.name, pct: wp.team2.percent}] : null,
       draw: wp && wp.drawtiepercent > 0 ? wp.drawtiepercent : 0,
+      stamp: +(j.responselastupdated || 0), ballAt: +(ms.timestamp || 0),   // when Cricbuzz made this copy / when the last ball was logged
       pp: (ms.pp && ms.pp.powerplay && ms.pp.powerplay.length) ? ms.pp.powerplay : null,
       comm: comm
     };
@@ -5265,9 +5266,11 @@
     el.textContent = cbStatus + (cbStatus ? " · " : "") + cbLeftText();
   }
 
+  var cbStaleRun = {}, cbRetryFast = false;
   async function cbTick(){
     clearTimeout(cbTimer);
     cbPlayState = "";
+    cbRetryFast = false;
     try{
       var m = activeSport === "cricket" ? findActiveMatch() : null;
       if(cbKeys.length && m && !m.isDemo && !m.finished && m.cricapiId){
@@ -5278,7 +5281,29 @@
           cbPlayState = String((commRaw && commRaw.matchheaders && commRaw.matchheaders.state) || "");
           var atBreak = /stumps/i.test(cbPlayState) || CB_BREAK_RE.test(cbPlayState);
           var parsed = parseCricbuzzComm(commRaw);
-          if(!parsed){
+          // Cricbuzz sometimes answers from a copy that is minutes old (the ball-by-ball suddenly goes backwards).
+          // Never let an older copy replace a newer one we already have: ignore it and ask again in a few seconds.
+          var seenBefore = cbData[m.cricapiId], staleSkip = false;
+          // the very first answer for a match has nothing to compare with: ask twice and keep the fresher copy
+          if(parsed && !seenBefore){
+            try {
+              var second = parseCricbuzzComm(await cbFetch("/mcenter/v1/" + cbId + "/comm"));
+              if(second && (second.stamp || 0) > (parsed.stamp || 0)) parsed = second;
+            } catch(e){}
+          }
+          if(parsed && seenBefore && seenBefore.score && parsed.score && Date.now() - seenBefore.at < 15 * 60000
+             && ((parsed.stamp && seenBefore.stamp && parsed.stamp < seenBefore.stamp)
+                 || (parsed.ballAt && seenBefore.ballAt && parsed.ballAt < seenBefore.ballAt)
+                 || parsed.innings < seenBefore.innings
+                 || (parsed.innings === seenBefore.innings && parsed.score.balls < seenBefore.score.balls))
+             && (cbStaleRun[m.cricapiId] || 0) < 4){          // after a few in a row, believe it (a real correction)
+            cbStaleRun[m.cricapiId] = (cbStaleRun[m.cricapiId] || 0) + 1;
+            staleSkip = true; parsed = null; cbRetryFast = true;
+            cbStatus = "Cricbuzz sent an older copy — kept the newer score";
+          } else if(parsed){
+            cbStaleRun[m.cricapiId] = 0;
+          }
+          if(!parsed && !staleSkip){
             // before the first ball Cricbuzz sends no scoreboard section, but the playing XI is already announced
             cbFetchTeams(m, cbId);
             var hs = commRaw && commRaw.matchheaders;
@@ -5327,7 +5352,7 @@
     var idle = !am || am.isDemo || am.finished || (typeof prematchVisible === "function" && prematchVisible());
     // stumps / lunch / tea / rain: nothing changes for a while, so look less often
     var breakMs = /stumps/i.test(cbPlayState) ? CB_STUMPS_POLL_MS : CB_BREAK_RE.test(cbPlayState) ? CB_BREAK_POLL_MS : 0;
-    cbTimer = setTimeout(cbTick, cbLeft <= 0 ? cbSoonestRetryMs() : breakMs || (idle || cbLeft < CB_LOW_LEFT ? CB_SLOW_POLL_MS : CB_POLL_MS));
+    cbTimer = setTimeout(cbTick, cbLeft <= 0 ? cbSoonestRetryMs() : cbRetryFast ? 3000 : breakMs || (idle || cbLeft < CB_LOW_LEFT ? CB_SLOW_POLL_MS : CB_POLL_MS));
   }
 
   // switched to another match: fetch its players now instead of waiting for the next 30-second tick
