@@ -5383,7 +5383,7 @@
   // each banner shows exactly two emojis
   var SUB_EMOJI_PAIRS = ["🎉❤️", "🔔🔥", "🥳🙌", "❤️🔥", "🎉👏", "⭐❤️", "🔔🎉", "💥🥳"];
   var SUB_MEMBER_EMOJI_PAIRS = ["🌟💙", "👑🎉", "💎❤️"];
-  var subQueue = [], subShowing = false, subSeen = {};
+  var subQueue = [], subShowing = false, subSeen = {}, subCurrent = null;
 
   function cleanSubName(raw){
     return String(raw == null ? "" : raw).replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
@@ -5409,12 +5409,21 @@
     em.textContent = pairs[Math.floor(Math.random() * pairs.length)];
     el.appendChild(line); el.appendChild(em);
     wrap.appendChild(el);
-    playSubChime();
+    var cur = subCurrent = {el: el, at: Date.now()};
     setTimeout(function(){
       el.classList.add("leaving");
-      setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); showNextSubscriber(); }, 420);
+      setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); if(subCurrent === cur) showNextSubscriber(); }, 420);
     }, SUB_SHOW_MS);
+    try { playSubChime(); } catch(e){}      // a sound problem must never stop the name from showing or block the next one
   }
+  // safety net: if a banner is somehow still "showing" long after its time, clear it and carry on with the queue
+  setInterval(function(){
+    if(subShowing && subCurrent && Date.now() - subCurrent.at > SUB_SHOW_MS + 4000){
+      if(subCurrent.el.parentNode) subCurrent.el.parentNode.removeChild(subCurrent.el);
+      subShowing = false; subCurrent = null;
+      showNextSubscriber();
+    }
+  }, 2000);
 
   function queueSubscribers(names, kind){
     names.forEach(function(n){ subQueue.push({name: n, kind: kind || "sub"}); });
@@ -5442,15 +5451,23 @@
   }
 
   if(!SCORER_MODE){
-    window.addEventListener("storage", function(e){
-      if(e.key !== "floodlight_sub_alert" || !e.newValue) return;
+    function takeSubAlert(raw){
       try{
-        var msg = JSON.parse(e.newValue);
-        if(!msg || subSeen[msg.id]) return;
+        var msg = JSON.parse(raw);
+        if(!msg || !msg.id || subSeen[msg.id]) return;
         subSeen[msg.id] = true;
         queueSubscribers((msg.names || []).map(cleanSubName).filter(Boolean));
       } catch(err){}
+    }
+    // whatever is already stored from an earlier session has been shown; only newer names count
+    try { var old0 = JSON.parse(localStorage.getItem("floodlight_sub_alert") || "null"); if(old0 && old0.id) subSeen[old0.id] = true; } catch(e){}
+    window.addEventListener("storage", function(e){
+      if(e.key !== "floodlight_sub_alert" || !e.newValue) return;
+      takeSubAlert(e.newValue);
     });
+    setInterval(function(){
+      try { var raw = localStorage.getItem("floodlight_sub_alert"); if(raw) takeSubAlert(raw); } catch(e){}
+    }, 1000);
 
     var subInput = $("subNameInput");
     function showTyped(){
