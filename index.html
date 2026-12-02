@@ -1414,6 +1414,21 @@
   .bcast-players-row .bcast-player-card .role-header{padding:2px 10px;}
   .bcast-players-row .bcast-player-card .pstats{font-size:10px;}
 
+  /* ---------- short screens (laptops, Windows display scaling): picture first ---------- */
+  @media (max-height:780px){
+    #bcPressure, #bcLastWktRow{display:none !important;}                         /* the same facts rotate in the info line */
+    .bcast-players-row .bcast-player-card{min-height:70px;}
+    .bcast-players-row .bcast-player-card .pscore{font-size:28px;}
+    .bcast-players-row .bcast-player-card .pballs{font-size:17px;}
+    .bcast-players-row .bcast-player-card .pc-name{font-size:18px;padding-top:0;}
+    .bcast-players-row .bcast-player-card .role-tag{font-size:15px;}
+    .bcast-players-row .bcast-player-card .pc-mile{font-size:14px;}
+    .bcast-players-row .bcast-player-card .pstats{display:none;}
+    .bcast-players-row .bcast-player-card .role-header{padding:1px 8px;}
+    .bcast-players-row{bottom:6px;}
+    body.overlay-mode .bcast > .bcast-stadium{min-height:230px;}
+  }
+
   /* ---------- momentum arrow ---------- */
   .mom{display:inline-block;margin-left:6px;font-size:.8em;line-height:1;}
   .mom.up{color:#5fe08f;animation:mom-up 1.4s ease-in-out infinite;}
