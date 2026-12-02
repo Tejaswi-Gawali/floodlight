@@ -2368,7 +2368,7 @@
 
   var activeSport = "cricket";
   var activeId = "m1";
-  var activeInnings = null;
+  var activeInnings = null, inningsPicked = false;   // inningsPicked: the viewer chose a tab; until then the scorecard follows the newest innings with data
   var cricketRealMatches = [];
   // live matches by source: CricAPI's list and the matches only Cricbuzz knows about
   var cricapiMatches = [], cricapiAt = 0, cbListMatches = [];
@@ -2389,7 +2389,7 @@
         '<span class="comp">'+esc(m.comp)+'</span>' +
         '<span class="teams"><span class="dot-live" style="margin-right:6px;'+(m.isDemo?'background:var(--text-faint);animation:none;box-shadow:none;':'')+'"></span>'+esc(m.chip)+(m.isDemo?'<span class="demo-tag">demo</span>':'')+'</span>' +
         '<span class="sub">'+esc(m.sub)+'</span>';
-      chip.addEventListener("click", function(){ activeId = m.id; activeInnings = null; rememberPick(m); renderCricket(); cbKickNow(); });
+      chip.addEventListener("click", function(){ activeId = m.id; activeInnings = null; inningsPicked = false; rememberPick(m); renderCricket(); cbKickNow(); });
       rail.appendChild(chip);
     });
   }
@@ -3214,14 +3214,15 @@
     var entries = perInnings
       ? inns.map(function(x, i){ return {key: "inn" + i, team: x.team, data: x.data}; })
       : order.map(function(t){ return {key: t, team: t, data: m.scorecards && m.scorecards[t]}; });
-    if(!activeInnings || !entries.some(function(e){ return e.key === activeInnings; })) activeInnings = entries[entries.length-1].key;
+    var withData = entries.filter(function(e){ return e.data && (e.data.batting || []).length; });
+    if(!inningsPicked || !activeInnings || !entries.some(function(e){ return e.key === activeInnings; })) activeInnings = (withData.length ? withData[withData.length-1] : entries[entries.length-1]).key;
     var tabs = $("inningsTabs");
     tabs.innerHTML = "";
     entries.forEach(function(e, idx){
       var t = document.createElement("button");
       t.className = "tab" + (e.key===activeInnings ? " active" : "");
       t.textContent = "Innings " + (idx+1) + " · " + e.team;
-      t.addEventListener("click", function(){ activeInnings = e.key; renderScorecard(m); });
+      t.addEventListener("click", function(){ activeInnings = e.key; inningsPicked = true; renderScorecard(m); });
       tabs.appendChild(t);
     });
 
@@ -3230,7 +3231,7 @@
 
     var bt = $("battingTable");
     if(!data.batting.length){
-      bt.innerHTML = '<tr><td style="border:none;color:var(--text-faint);padding:10px 0;">'+(m.isDemo ? "Yet to bat" : cbCoversScorecard(m) ? "Loading the scorecard from Cricbuzz…" : "Detailed scorecard not provided by this live feed")+'</td></tr>';
+      bt.innerHTML = '<tr><td style="border:none;color:var(--text-faint);padding:10px 0;">'+(m.isDemo || (cbCoversScorecard(m) && withData.length) ? "Yet to bat" : cbCoversScorecard(m) ? "Loading the scorecard from Cricbuzz…" : "Detailed scorecard not provided by this live feed")+'</td></tr>';
     } else {
       var rows = data.batting.map(function(b){
         return '<tr><td class="name-cell"><span>'+esc(b.name)+(b.strike?'<span class="strike-mark">●</span>':'')+'</span><span class="dismissal">'+esc(b.dismissal)+'</span></td>' +
@@ -3245,7 +3246,7 @@
 
     var bw = $("bowlingTable");
     if(!data.bowling.length){
-      bw.innerHTML = '<tr><td style="border:none;color:var(--text-faint);padding:10px 0;">'+(m.isDemo ? "No overs bowled yet" : cbCoversScorecard(m) ? "Loading…" : "Not provided by this live feed")+'</td></tr>';
+      bw.innerHTML = '<tr><td style="border:none;color:var(--text-faint);padding:10px 0;">'+(m.isDemo || (cbCoversScorecard(m) && withData.length) ? "No overs bowled yet" : cbCoversScorecard(m) ? "Loading…" : "Not provided by this live feed")+'</td></tr>';
     } else {
       var brows = data.bowling.map(function(b){
         return '<tr><td>'+esc(b.name)+'</td><td>'+b.o+'</td><td>'+b.m+'</td><td>'+b.r+'</td><td>'+b.w+'</td><td>'+b.econ.toFixed(2)+'</td></tr>';
