@@ -2324,6 +2324,8 @@
     <input id="photoFile" type="file" accept="image/*" style="flex:2;font-size:12px;">
     <button class="btn secondary" id="photoSaveBtn">Save photo</button>
   </div>
+  <div class="btn-row"><button class="btn secondary" id="photoPrepBtn">Prepare photos for all upcoming matches (next 7 days)</button></div>
+  <p style="margin:4px 0 0;font-size:12px;opacity:.75;">Reads the upcoming list from Cricbuzz and each match's squad (about 1 request per match, at most 13), then looks up every player's free-licence photo, so the X screen is ready before you go live. Squads that aren't announced yet are skipped; run it again later. Lookups also happen by themselves for the match on screen.</p>
   <div class="ph-list" id="photoList"></div>
   <div class="status-note" id="photoNote"></div>
 
@@ -4793,6 +4795,70 @@
     try{ u = await shrinkImage(await (await fetchT(u)).blob(), 240); } catch(e){}
     return {u: u, by: by || "Wikimedia Commons contributor", lic: lic, page: hit.title, t: Date.now()};
   }
+  function photoNeeds(n){
+    var k = pkey(n), w = PHOTO_WIKI[k];
+    return !PHOTO_OWN[k] && !(w && w.t && Date.now() - w.t < 7 * 86400000) && !(photoTried[k] && Date.now() - photoTried[k] < 600000) && photoQ.indexOf(n) < 0;
+  }
+  function photoPrefetch(names){
+    if(!photoAuto) return 0;
+    var add = 0;
+    names.forEach(function(n){ if(n && photoNeeds(n)){ photoQ.push(n); add++; } });
+    if(add) photoWorker();
+    return add;
+  }
+  function playerNamesOf(j){
+    var out = [];
+    ["team1", "team2"].forEach(function(k){
+      var t = j && j[k];
+      ((t && t.players) || []).forEach(function(g){ ((g && g.player) || []).forEach(function(pl){ if(pl && pl.name) out.push(pl.name); }); });
+    });
+    return out;
+  }
+  // every upcoming match in the next week: squads from Cricbuzz, then a photo lookup for each player
+  var photoPrepBusy = false;
+  async function prepareUpcomingPhotos(){
+    var note = $("photoNote");
+    if(photoPrepBusy) return;
+    if(!cbKeys.length){ note.textContent = "Add a Cricbuzz key first (Settings → keys)."; return; }
+    if(!photoAuto){ note.textContent = "Tick the Wikipedia lookup box above first."; return; }
+    photoPrepBusy = true;
+    try{
+      note.textContent = "Reading the upcoming list from Cricbuzz…";
+      var j = await cbFetch("/matches/v1/upcoming"), ms = [];
+      ((j && j.typeMatches) || []).forEach(function(t){ (t.seriesMatches || []).forEach(function(sm){
+        var w = sm.seriesAdWrapper;
+        ((w && w.matches) || []).forEach(function(x){
+          var i = x.matchInfo, st = i && +i.startDate;
+          if(i && i.matchId && st && st > Date.now() - 3600000 && st < Date.now() + 7 * 86400000) ms.push({id: i.matchId, st: st, name: i.team1.teamName + " v " + i.team2.teamName});
+        });
+      }); });
+      ms.sort(function(a, b){ return a.st - b.st; });
+      ms = ms.slice(0, 12);
+      if(!ms.length){ note.textContent = "No upcoming matches found in the next 7 days."; return; }
+      var names = {}, noSquad = 0;
+      for(var i = 0; i < ms.length; i++){
+        note.textContent = "Squads: match " + (i + 1) + " of " + ms.length + " (" + ms[i].name + ")…";
+        try{
+          var tj = await cbFetch("/mcenter/v1/" + ms[i].id + "/teams"), nm = playerNamesOf(tj);
+          if(!nm.length) noSquad++;
+          nm.forEach(function(n){ names[n] = 1; });
+        } catch(e){ noSquad++; }
+      }
+      var all = Object.keys(names), todo = all.filter(photoNeeds);
+      var before = Object.keys(PHOTO_WIKI).filter(function(k){ return PHOTO_WIKI[k].u; }).length;
+      for(var q = 0; q < todo.length; q++){
+        note.textContent = "Photos: player " + (q + 1) + " of " + todo.length + "…";
+        try{ var r = await wikiLookup(todo[q]); PHOTO_WIKI[pkey(todo[q])] = r || {u: "", t: Date.now()}; if(q % 5 === 4) savePhotos(); }
+        catch(e){ photoTried[pkey(todo[q])] = Date.now(); }
+        await new Promise(function(res){ setTimeout(res, 250); });
+      }
+      savePhotos(); renderPhotoList();
+      var found = Object.keys(PHOTO_WIKI).filter(function(k){ return PHOTO_WIKI[k].u; }).length - before;
+      note.textContent = "Done: " + ms.length + " matches, " + all.length + " players, " + found + " new free photos found" + (noSquad ? " · " + noSquad + " squad(s) not announced yet" : "") + ".";
+    } catch(e){
+      note.textContent = "Couldn't finish: " + (e && e.message ? e.message : "Cricbuzz didn't answer") + ".";
+    } finally { photoPrepBusy = false; }
+  }
   async function photoWorker(){
     if(photoRun) return;
     photoRun = true;
@@ -4819,7 +4885,7 @@
         if(im.getAttribute("src") !== ph.u) im.src = ph.u;
         im.classList.add("real"); im.parentNode.classList.add("has-photo");
         if(!ph.own) shown++;
-      } else if(!noQueue && photoAuto && m && !m.isDemo && !(w && w.t && Date.now() - w.t < 7 * 86400000) && !(photoTried[k] && Date.now() - photoTried[k] < 600000) && photoQ.indexOf(n) < 0){
+      } else if(!noQueue && photoAuto && m && !m.isDemo && photoNeeds(n)){
         photoQ.push(n);
       }
     });
@@ -4838,6 +4904,7 @@
     if(!$("photoSaveBtn")) return;
     $("photoAuto").checked = photoAuto;
     $("photoAuto").addEventListener("change", function(){ photoAuto = this.checked; try{ localStorage.setItem("floodlight_photos_auto", photoAuto ? "1" : "0"); } catch(e){} });
+    $("photoPrepBtn").addEventListener("click", prepareUpcomingPhotos);
     $("photoSaveBtn").addEventListener("click", function(){
       var name = $("photoName").value.trim(), f = $("photoFile").files[0], note = $("photoNote");
       if(!name || !f){ note.textContent = "Type the player's name and choose a picture first."; return; }
@@ -6840,6 +6907,7 @@
       });
       cbTeamsCache[cbId] = {at: Date.now(), squads: squads, xi: allXI, full: allXI && full && Object.keys(squads).length === 2};
       applyCbTeams(m);
+      if(typeof photoPrefetch === "function" && !m.isDemo) photoPrefetch(playerNamesOf(j));
     } catch(err){
       cbTeamsCache[cbId] = {at: Date.now(), squads: {}, full: false};
     } finally {
