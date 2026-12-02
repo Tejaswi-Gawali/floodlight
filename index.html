@@ -1501,6 +1501,22 @@
   body.calm .live-clock i{animation:none;} body.calm .grain, body.calm .twinkle{display:none;}
   @media (prefers-reduced-motion: reduce){ .grain,.twinkle{display:none;} .live-clock i{animation:none;} }
 
+  /* ---------- motion pack 4: reactions floating up, moths round the floodlights, an automatic crowd wave ---------- */
+  .react{position:absolute;bottom:4%;z-index:4;pointer-events:none;line-height:1;font-size:clamp(20px,2.6vw,38px);opacity:0;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5));animation:react-rise 6.5s ease-out both;}
+  @keyframes react-rise{
+    0%{opacity:0;transform:translate(0,0) scale(.6);}
+    10%{opacity:1;transform:translate(calc(var(--sx,20px) * .3),-8vh) scale(1);}
+    40%{transform:translate(calc(var(--sx,20px) * -.6),-24vh);}
+    70%{opacity:.9;transform:translate(calc(var(--sx,20px) * .8),-40vh);}
+    100%{opacity:0;transform:translate(calc(var(--sx,20px) * -.3),-54vh) scale(1.1);}
+  }
+  .moths{position:absolute;width:0;height:0;z-index:2;pointer-events:none;transform:scaleY(.45);}
+  .moths .orbit{position:absolute;left:0;top:0;width:0;height:0;animation:moth-spin linear infinite;}
+  .moths .orbit i{position:absolute;left:var(--r,22px);top:0;width:3px;height:3px;border-radius:50%;background:#fff7d6;box-shadow:0 0 5px 1px rgba(255,240,180,.9);}
+  @keyframes moth-spin{from{transform:rotate(0);}to{transform:rotate(360deg);}}
+  body.calm .react, body.calm .moths{display:none;}
+  @media (prefers-reduced-motion: reduce){ .react,.moths{display:none;} }
+
   /* ---------- compact layout: give the stadium picture its space back ---------- */
   .over-dots, .bcast-pp, .bcast-break{display:none !important;}
   .bcast-players-row .bcast-player-card .pstats.pover{display:none;}          /* this over is already in the Recent row */
@@ -6361,6 +6377,40 @@
       m.style.cssText = "left:" + (4 + Math.random() * 92).toFixed(1) + "%;width:" + sz.toFixed(1) + "px;height:" + sz.toFixed(1) + "px;--dx:" + (Math.random() * 60 - 30).toFixed(0) + "px;animation-duration:" + (11 + Math.random() * 9).toFixed(1) + "s;animation-delay:-" + (Math.random() * 18).toFixed(1) + "s";
       st.appendChild(m);
     }
+  })();
+  // moths flitting round the floodlights
+  (function(){
+    var st = $("bcStadium"); if(!st || st.querySelector(".moths")) return;
+    [[12, 22], [85, 26], [45, 15], [58, 12]].forEach(function(pos){
+      var g = document.createElement("div"); g.className = "moths"; g.style.left = pos[0] + "%"; g.style.top = pos[1] + "%";
+      for(var i = 0; i < 4; i++){
+        var o = document.createElement("div"); o.className = "orbit";
+        o.style.animationDuration = (1.6 + Math.random() * 2.4).toFixed(2) + "s"; o.style.animationDelay = "-" + (Math.random() * 3).toFixed(2) + "s";
+        var d = document.createElement("i"); d.style.setProperty("--r", (14 + Math.random() * 26).toFixed(0) + "px");
+        o.appendChild(d); g.appendChild(o);
+      }
+      st.appendChild(g);
+    });
+  })();
+  // little reactions drift up through the picture every few seconds, and the crowd does a wave now and then
+  (function(){
+    var EMO = ["👏", "🔥", "🏏", "❤️", "🙌", "⚡", "🎉", "💯", "🤩"], st = $("bcStadium");
+    if(!st || SCORER_MODE) return;
+    function quiet(){ return document.body.classList.contains("calm") || document.hidden || activeSport !== "cricket"; }
+    function spawn(){
+      if(!quiet() && st.querySelectorAll(".react").length < 6){
+        var r = document.createElement("i"); r.className = "react"; r.textContent = EMO[Math.floor(Math.random() * EMO.length)];
+        r.style.left = (6 + Math.random() * 88).toFixed(1) + "%"; r.style.setProperty("--sx", (Math.random() * 60 - 30).toFixed(0) + "px");
+        st.appendChild(r);
+        setTimeout(function(){ if(r.parentNode) r.parentNode.removeChild(r); }, 6800);
+      }
+      setTimeout(spawn, 2200 + Math.random() * 3200);
+    }
+    setTimeout(spawn, 3000);
+    setInterval(function(){
+      var cw = $("crowdWave");
+      if(cw && !quiet()){ cw.classList.remove("go"); void cw.offsetWidth; cw.classList.add("go"); }
+    }, 47000);
   })();
   // a clock that ticks every second, and star-shaped twinkles on the stadium lights
   (function(){
