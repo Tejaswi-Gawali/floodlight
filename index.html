@@ -1385,6 +1385,14 @@
   .pover .bcast-ball{min-width:22px;height:22px;padding:0 2px;font-size:15px;border-radius:5px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5);}
   .pover .oh-balls{gap:4px;}
 
+  /* ---------- momentum arrow ---------- */
+  .mom{display:inline-block;margin-left:6px;font-size:.8em;line-height:1;}
+  .mom.up{color:#5fe08f;animation:mom-up 1.4s ease-in-out infinite;}
+  .mom.down{color:#ff7a7a;animation:mom-down 1.4s ease-in-out infinite;}
+  @keyframes mom-up{50%{transform:translateY(-3px);}}
+  @keyframes mom-down{50%{transform:translateY(3px);}}
+  @media (prefers-reduced-motion: reduce){ .mom.up,.mom.down{animation:none;} }
+
   /* ---------- key helper (Settings) and the crowd wave ---------- */
   .key-list{margin-top:6px;font-size:12px;color:var(--text-dim);line-height:1.7;}
   .key-list div{display:flex;justify-content:space-between;gap:10px;padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.04);margin-bottom:3px;}
@@ -1856,7 +1864,7 @@
       <div class="bcast-innings-strip" id="bcInningsStrip" hidden></div>
 
       <div class="bcast-seg-row stats">
-        <div class="bcast-seg">CRR: <b id="bcCrr">0.00</b></div>
+        <div class="bcast-seg">CRR: <b id="bcCrr">0.00</b><span class="mom" id="bcMom" aria-hidden="true"></span></div>
         <div class="bcast-seg"><span id="bcRrrLabel">RRR</span>: <b id="bcRrr">—</b></div>
         <div class="bcast-seg" id="bcPshipWrap">P'SHIP: <b id="bcPship">—</b></div>
         <div class="bcast-seg win-seg">
@@ -3286,6 +3294,9 @@
 
     renderPlayerExtras(m);
     renderOverDots(m);
+    var mo = momentum(m), moEl = $("bcMom");
+    if(moEl){ moEl.className = "mom" + (mo ? " " + mo : ""); moEl.textContent = mo === "up" ? "▲" : mo === "down" ? "▼" : ""; moEl.title = mo === "up" ? "Last over scored above the run rate" : mo === "down" ? "Last over scored below the run rate" : ""; }
+    publishNotes(m);
     watchScore(m);
     updateBreakBadge(m);
     updateTossScreen(m);
@@ -5795,6 +5806,47 @@
     if(txt) $("bcBreakText").textContent = txt;
   }
 
+  // ---- facts for the commentator (also feed the rotating info line) ----
+  function ballsSinceBoundary(m){
+    var toks = ((m.prevOver || []).concat(m.thisOver || [])).filter(function(v){ return !/^[0-9]*(wd|nb)$/i.test(String(v)); });
+    if(toks.length < 3) return null;
+    for(var i = toks.length - 1, n = 0; i >= 0; i--, n++){ if(toks[i] === "4" || toks[i] === "6") return n; }
+    return toks.length;                                 // none in the balls we can see
+  }
+  function h2hFor(m, batter, bowler){
+    if(typeof xState === "undefined" || !xState || !batter || !bowler) return null;
+    var st = xState[m.id + ":" + ((m.allInnings || []).length || 1)];
+    return st && st.h2h ? st.h2h[batter + "|" + bowler] || null : null;
+  }
+  function momentum(m){
+    if(!m || !m.score || !m.crr || typeof ovStore === "undefined" || !ovStore) return null;     // the first draw is before the over history exists
+    var inn = (m.allInnings || []).length || 1, done = Math.floor(oversToBalls(m.score.overs) / 6);
+    if(done < 2) return null;
+    var o = overRunsFor(m, inn, done);
+    if(!o) return null;
+    return o.r >= m.crr + 1.5 ? "up" : o.r <= m.crr - 2 ? "down" : null;
+  }
+  function publishNotes(m){
+    if(SCORER_MODE || !m || !m.score) return;
+    try{
+      var inn = (m.allInnings || []).length || 1, st = (typeof xState !== "undefined" && xState) ? xState[m.id + ":" + inn] : null;
+      var bats = (m.batters || []).filter(function(b){ return b && b.name && b.name !== "—"; }).map(function(b){
+        var ps = parseBatStat(b.stat); return {name: b.name, strike: !!b.strike, r: +ps.runs || 0, b: +ps.balls || 0, f: b.fours || 0, s: b.six || 0, sr: b.sr || 0};
+      });
+      var bowler = m.bowler && m.bowler.name && m.bowler.name !== "—" ? {name: m.bowler.name, stat: m.bowler.stat, econ: m.bowler.econ} : null;
+      var h2h = [];
+      bats.forEach(function(b){ var h = bowler && h2hFor(m, b.name, bowler.name); if(h) h2h.push({bat: b.name, bowl: bowler.name, r: h.r, b: h.b, f: h.f, s: h.s}); });
+      var sc = m.scorecards && m.scorecards[m.battingNow], fours = null, sixes = null;
+      if(sc && sc.batting && sc.batting.length){ fours = 0; sixes = 0; sc.batting.forEach(function(b){ fours += b.fours || 0; sixes += b.six || 0; }); }
+      var pp = activePowerplay(m);
+      localStorage.setItem("floodlight_notes", JSON.stringify({at: Date.now(), match: m.teamA + " vs " + m.teamB, comp: m.comp || "", bat: m.battingNow || "", sub: m.sub || "",
+        score: m.score, crr: m.crr || 0, rrr: m.rrr || 0, target: m.target || 0, ballsRem: m.ballsRemaining || 0, proj: projectedScore(m), pp: pp ? pp.label : "",
+        bats: bats, bowler: bowler, h2h: h2h, thisOver: m.thisOver || [], prevOver: m.prevOver || [], pship: m.partnership || null, lastWkt: m.lastWicketText || "",
+        overs: chartOvers(m).filter(function(x){ return x.v; }).slice(-8).map(function(x){ return {n: x.n, r: x.v.r, w: x.v.w}; }),
+        fours: fours, sixes: sixes, extras: sc ? sc.extras || "" : "", win: m.winProb || null, since: ballsSinceBoundary(m), demo: !!m.isDemo}));
+    } catch(e){}
+  }
+
   // ---- ambient motion ----
   var ambientOn = true;
   try { ambientOn = localStorage.getItem("floodlight_ambient") !== "0"; } catch(e){}
@@ -5821,6 +5873,12 @@
     if(m.crr) items.push("RUN RATE " + (+m.crr).toFixed(2) + (m.rrr ? " · NEEDED " + (+m.rrr).toFixed(2) : ""));
     var ov = chartOvers(m).filter(function(x){ return x.v; }).slice(-5);
     if(ov.length >= 3){ var r5 = ov.reduce(function(a, x){ return a + x.v.r; }, 0), w5 = ov.reduce(function(a, x){ return a + x.v.w; }, 0); items.push("LAST " + ov.length + " OVERS: " + r5 + "/" + w5); }
+    var since = ballsSinceBoundary(m);
+    if(since != null) items.push(since === 0 ? "BOUNDARY OFF THE LAST BALL" : "BALLS SINCE LAST BOUNDARY: " + since);
+    var sc = m.scorecards && m.scorecards[m.battingNow];
+    if(sc && sc.batting && sc.batting.length){ var f4 = 0, f6 = 0; sc.batting.forEach(function(b){ f4 += b.fours || 0; f6 += b.six || 0; }); items.push("BOUNDARIES: " + f4 + "×4 · " + f6 + "×6"); }
+    var bt = (m.batters || []).filter(function(b){ return b && b.strike; })[0];
+    if(bt && m.bowler && m.bowler.name){ var h = h2hFor(m, bt.name, m.bowler.name); if(h && h.b >= 3) items.push(shortName(bt.name).toUpperCase() + " v " + shortName(m.bowler.name).toUpperCase() + ": " + h.r + " OFF " + h.b); }
     if(m.lastWicketText) items.push("LAST WICKET: " + String(m.lastWicketText).replace(/ +/g, " ").replace(/ - .*$/, "").slice(0, 60));
     return items.filter(Boolean);
   }

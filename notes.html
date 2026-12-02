@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Commentator's notes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Teko:wght@400;500;600;700&family=Work+Sans:wght@400;500;600;700&display=swap">
+<style>
+  :root{--gold:#ffd54a;--ink:#08111f;--card:#111e36;--line:rgba(255,255,255,.12);--up:#5fe08f;--down:#ff7a7a;}
+  *{box-sizing:border-box;}
+  html,body{margin:0;background:var(--ink);color:#fff;font-family:"Work Sans",system-ui,sans-serif;}
+  body{padding:14px;}
+  .top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px;}
+  .top h1{margin:0;font-family:Teko,sans-serif;font-size:34px;letter-spacing:.06em;line-height:1;}
+  .top h1 small{font-size:18px;color:#9fb3d6;letter-spacing:.1em;margin-left:10px;font-weight:500;}
+  .age{font-family:Teko,sans-serif;font-size:20px;letter-spacing:.08em;padding:2px 12px;border-radius:14px;background:#17325a;}
+  .age.ok{background:#14532d;} .age.old{background:#7a4a00;}
+  .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:12px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;}
+  .card h2{margin:0 0 6px;font-family:Teko,sans-serif;font-size:20px;letter-spacing:.14em;color:var(--gold);font-weight:600;}
+  .c5{grid-column:span 5;} .c7{grid-column:span 7;} .c4{grid-column:span 4;} .c6{grid-column:span 6;} .c8{grid-column:span 8;} .c12{grid-column:span 12;}
+  @media(max-width:980px){.c5,.c7,.c4,.c6,.c8{grid-column:span 12;}}
+  .big{font-family:Teko,sans-serif;font-weight:700;font-size:78px;line-height:.95;}
+  .big small{font-size:34px;color:#9fb3d6;font-weight:500;margin-left:8px;}
+  .team{font-family:Teko,sans-serif;font-size:26px;letter-spacing:.08em;color:#cfe0ff;text-transform:uppercase;}
+  .stats{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:8px;font-family:Teko,sans-serif;font-size:26px;letter-spacing:.04em;}
+  .stats span{color:#9fb3d6;} .stats b{color:#fff;}
+  .tag{display:inline-block;margin:6px 8px 0 0;padding:0 12px;border-radius:12px;font-family:Teko,sans-serif;font-size:20px;letter-spacing:.06em;background:rgba(255,255,255,.12);}
+  .tag.gold{background:var(--gold);color:#241a00;} .tag.green{background:#14532d;} .tag.red{background:#6b1d24;}
+  table{width:100%;border-collapse:collapse;font-size:17px;}
+  th{font-family:Teko,sans-serif;font-weight:500;letter-spacing:.1em;color:#9fb3d6;text-align:right;font-size:16px;padding:2px 6px;}
+  th:first-child,td:first-child{text-align:left;}
+  td{padding:5px 6px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;}
+  td:first-child{font-weight:600;}
+  tr.strike td:first-child::after{content:" ●";color:var(--gold);}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0;}
+  .ball{min-width:34px;height:34px;padding:0 4px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-family:Teko,sans-serif;font-size:22px;font-weight:700;background:#1fb5bf;color:#04202a;}
+  .ball.f{background:#ff8a2a;color:#fff;} .ball.s{background:var(--gold);color:#241a00;} .ball.w{background:#e5333b;color:#fff;} .ball.x{background:#5cc84a;color:#04210a;} .ball.d{background:#33415f;color:#cfe0ff;}
+  .lbl{font-family:Teko,sans-serif;letter-spacing:.1em;color:#9fb3d6;font-size:16px;margin-right:4px;}
+  .bars{display:flex;align-items:flex-end;gap:8px;height:120px;margin-top:6px;}
+  .bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-family:Teko,sans-serif;}
+  .bar i{display:block;width:100%;border-radius:5px 5px 0 0;background:linear-gradient(#ffd54a,#e0a414);min-height:4px;}
+  .bar.w i{background:linear-gradient(#ff7a7a,#c8323a);}
+  .bar b{font-size:20px;} .bar small{font-size:15px;color:#9fb3d6;}
+  ul.pts{list-style:none;margin:0;padding:0;}
+  ul.pts li{padding:7px 0 7px 26px;border-top:1px solid var(--line);font-size:19px;position:relative;line-height:1.35;}
+  ul.pts li:first-child{border-top:0;}
+  ul.pts li::before{content:"💬";position:absolute;left:0;top:7px;font-size:16px;}
+  .muted{color:#8da2c8;font-size:15px;}
+  .wait{text-align:center;padding:80px 10px;font-family:Teko,sans-serif;font-size:38px;color:#9fb3d6;letter-spacing:.06em;}
+  .win{display:flex;height:26px;border-radius:6px;overflow:hidden;margin-top:6px;font-family:Teko,sans-serif;font-size:19px;}
+  .win div{display:flex;align-items:center;justify-content:center;min-width:42px;} .win .a{background:#c8323a;} .win .b{background:#2b6bd6;}
+  .fade{animation:fade .5s ease both;} @keyframes fade{from{opacity:.4;}to{opacity:1;}}
+  @media (prefers-reduced-motion: reduce){.fade{animation:none;}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function(){
+"use strict";
+var KEY = "floodlight_notes";
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+function short(n){ var p = String(n || "").trim().split(/ +/); return p.length > 1 ? p[p.length - 1] : p[0] || ""; }
+function ballClass(v){ v = String(v); if(v === "W") return "w"; if(v === "6") return "s"; if(v === "4") return "f"; if(/wd|nb|lb|b/i.test(v)) return "x"; if(v === "." || v === "0") return "d"; return ""; }
+function chips(arr){ return (arr || []).map(function(v){ return '<span class="ball ' + ballClass(v) + '">' + esc(v === "." ? "0" : v) + '</span>'; }).join(""); }
+function runsOf(v){ v = String(v); var m = v.match(/^([0-9]*)(wd|nb|lb|b)$/i); if(m) return (m[2].toLowerCase() === "wd" || m[2].toLowerCase() === "nb") ? 1 + (+m[1] || 0) : (+m[1] || 1); return v === "W" || v === "." ? 0 : (+v || 0); }
+function oversToBalls(o){ var p = String(o).split("."); return (+p[0] || 0) * 6 + (+p[1] || 0); }
+
+function points(d){
+  var out = [], bats = d.bats || [], strike = bats.filter(function(b){ return b.strike; })[0] || bats[0], sc = d.score || {};
+  bats.forEach(function(b){
+    [50, 100, 150].forEach(function(t){ if(b.r < t && t - b.r <= 10 && (t === 50 ? b.r >= 30 : b.r >= t - 25)) out.push(short(b.name) + " is " + (t - b.r) + " away from a " + (t === 50 ? "fifty" : t === 100 ? "hundred" : t) + " (" + b.r + " off " + b.b + ")"); });
+  });
+  if(strike && strike.b >= 10 && strike.sr >= 150) out.push(short(strike.name) + " is striking at " + Math.round(strike.sr) + ": " + strike.r + " off " + strike.b);
+  if(strike && strike.b >= 15 && strike.sr && strike.sr < 90) out.push(short(strike.name) + " is finding it hard: " + strike.r + " off " + strike.b + " (SR " + Math.round(strike.sr) + ")");
+  if(d.rrr > 0 && d.crr > 0){
+    var diff = d.rrr - d.crr;
+    if(diff > 2) out.push("Asking rate " + d.rrr.toFixed(2) + " is " + diff.toFixed(1) + " above the current " + d.crr.toFixed(2) + ": they must lift the pace");
+    else if(diff < -1) out.push("Comfortably ahead: current rate " + d.crr.toFixed(2) + " against " + d.rrr.toFixed(2) + " needed");
+  }
+  if(d.target && d.ballsRem) out.push(esc(short(d.bat)) + " need " + Math.max(d.target - sc.runs, 0) + " off " + d.ballsRem + " balls");
+  if(d.pship && d.pship.runs >= 30) out.push(d.pship.runs + "-run stand off " + d.pship.balls + " balls (" + (d.pship.balls ? (d.pship.runs * 6 / d.pship.balls).toFixed(1) : "0") + " an over)");
+  if(d.since != null){ if(d.since >= 10) out.push("No boundary for " + d.since + " balls: pressure building"); else if(d.since === 0) out.push("A boundary off the last ball"); }
+  var ov = d.overs || [], last3 = ov.slice(-3);
+  if(last3.length === 3){ var r3 = last3.reduce(function(a, x){ return a + x.r; }, 0); if(r3 >= 32) out.push("Last three overs went for " + r3 + ": the momentum is with the batting side"); else if(r3 <= 14) out.push("Only " + r3 + " from the last three overs: the bowling side are squeezing"); }
+  var bw = d.bowler;
+  if(bw){ var p = String(bw.stat || "").split("-"), ovs = parseFloat(p[0]) || 0, wk = +p[3] || 0, rn = +p[2] || 0;
+    if(wk >= 2) out.push(short(bw.name) + " is on a roll: " + wk + " wickets");
+    else if(ovs >= 2 && bw.econ >= 10) out.push(short(bw.name) + " has gone for " + rn + " in " + p[0] + " overs");
+    else if(ovs >= 2 && bw.econ && bw.econ <= 5.5) out.push(short(bw.name) + " is tight: " + rn + " in " + p[0] + " overs"); }
+  var dots = (d.thisOver || []).filter(function(v){ return v === "." || v === "0"; }).length;
+  if(dots >= 3) out.push(dots + " dot balls in this over already");
+  if(d.proj) out.push("On course for " + d.proj + " at the current rate");
+  if(d.pp) out.push("In the " + d.pp.toLowerCase());
+  if(d.lastWkt) out.push("Last wicket: " + String(d.lastWkt).replace(/ +/g, " ").replace(/ - .*$/, ""));
+  return out.slice(0, 9);
+}
+
+function render(d){
+  var root = $("root");
+  if(!d){ root.innerHTML = '<div class="wait">Waiting for the scoreboard page…<div class="muted" style="font-family:Work Sans,sans-serif;font-size:16px;margin-top:10px">Open the Floodlight scoreboard in the same browser (in OBS, add this page as a Custom Browser Dock). The notes fill in as soon as it draws a live match.</div></div>'; return; }
+  var sc = d.score || {runs: 0, wkts: 0, overs: "0"}, bats = d.bats || [], bw = d.bowler;
+  var ov = d.overs || [], maxR = Math.max(12, Math.max.apply(null, ov.map(function(x){ return x.r; }).concat([0])));
+  var last5 = ov.slice(-5), r5 = last5.reduce(function(a, x){ return a + x.r; }, 0), w5 = last5.reduce(function(a, x){ return a + x.w; }, 0);
+  var h = '<div class="top"><h1>' + esc(d.match) + '<small>' + esc(d.comp) + '</small></h1><span class="age" id="age">LIVE</span></div><div class="grid">';
+  h += '<div class="card c5"><h2>SITUATION</h2><div class="team">' + esc(d.bat) + '</div><div class="big">' + esc(sc.runs) + '/' + esc(sc.wkts) + '<small>(' + esc(sc.overs) + ' ov)</small></div>' +
+       '<div class="stats"><div><span>CRR</span> <b>' + (+d.crr || 0).toFixed(2) + '</b></div>' + (d.rrr ? '<div><span>NEED</span> <b>' + d.rrr.toFixed(2) + '</b></div>' : '') +
+       (d.target && d.ballsRem ? '<div><span>TO WIN</span> <b>' + Math.max(d.target - sc.runs, 0) + ' off ' + d.ballsRem + '</b></div>' : '') + (d.proj ? '<div><span>PROJECTED</span> <b>' + d.proj + '</b></div>' : '') + '</div>' +
+       (d.pp ? '<span class="tag gold">⚡ ' + esc(d.pp) + '</span>' : '') + (d.sub ? '<span class="tag">' + esc(d.sub) + '</span>' : '') +
+       (d.win ? '<div class="win"><div class="a" style="flex:' + d.win.batPct + '">' + d.win.batPct + '%</div>' + (d.win.drawPct ? '<div style="flex:' + d.win.drawPct + ';background:#566073">' + d.win.drawPct + '%</div>' : '') + '<div class="b" style="flex:' + d.win.bowlPct + '">' + d.win.bowlPct + '%</div></div><div class="muted">win chance: batting side / bowling side (an estimate)</div>' : '') + '</div>';
+  h += '<div class="card c7"><h2>BATTERS</h2><table><tr><th>BATTER</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th><th>BDRY %</th><th>NEXT MILESTONE</th></tr>' + bats.map(function(b){
+    var bd = b.f * 4 + b.s * 6, nx = [50, 100, 150, 200].filter(function(t){ return t > b.r; })[0] || b.r + 50;
+    return '<tr class="' + (b.strike ? "strike" : "") + '"><td>' + esc(b.name) + '</td><td><b>' + b.r + '</b></td><td>' + b.b + '</td><td>' + b.f + '</td><td>' + b.s + '</td><td>' + (b.b ? Math.round(b.r * 100 / b.b) : 0) + '</td><td>' + (b.r ? Math.round(bd * 100 / b.r) : 0) + '%</td><td>' + (nx - b.r) + ' to ' + nx + '</td></tr>';
+  }).join("") + '</table>' + (d.pship ? '<div class="stats"><div><span>PARTNERSHIP</span> <b>' + d.pship.runs + ' (' + d.pship.balls + ')</b></div></div>' : '') + '</div>';
+  h += '<div class="card c6"><h2>BOWLER</h2>' + (bw ? '<div class="stats"><div><b>' + esc(bw.name) + '</b></div><div><span>FIGURES</span> <b>' + esc(bw.stat) + '</b></div><div><span>ECON</span> <b>' + (+bw.econ || 0).toFixed(2) + '</b></div></div>' : '<div class="muted">No bowler yet</div>') +
+       '<div class="chips"><span class="lbl">THIS OVER</span>' + (chips(d.thisOver) || '<span class="muted">—</span>') + '</div><div class="chips"><span class="lbl">PREVIOUS</span>' + (chips(d.prevOver) || '<span class="muted">—</span>') + '</div></div>';
+  h += '<div class="card c6"><h2>BATTER v BOWLER</h2>' + ((d.h2h || []).length ? (d.h2h || []).map(function(x){ return '<div class="stats"><div><b>' + esc(short(x.bat)) + ' v ' + esc(short(x.bowl)) + '</b></div><div><b>' + x.r + '</b> <span>off</span> <b>' + x.b + '</b></div>' + (x.f || x.s ? '<div><span>' + x.f + '×4 ' + x.s + '×6</span></div>' : '') + '</div>'; }).join("") : '<div class="muted">Builds up as they face each other (needs 3+ balls)</div>') +
+       '<div class="stats" style="margin-top:10px">' + (d.since != null ? '<div><span>BALLS SINCE BOUNDARY</span> <b>' + d.since + '</b></div>' : '') + (d.fours != null ? '<div><span>BOUNDARIES</span> <b>' + d.fours + '×4 · ' + d.sixes + '×6</b></div>' : '') + (d.extras ? '<div><span>EXTRAS</span> <b>' + esc(d.extras) + '</b></div>' : '') + '</div></div>';
+  h += '<div class="card c8"><h2>RUNS PER OVER (LAST ' + ov.length + ')' + (last5.length >= 3 ? ' · LAST ' + last5.length + ': ' + r5 + '/' + w5 : '') + '</h2><div class="bars">' + (ov.length ? ov.map(function(x){ return '<div class="bar' + (x.w ? " w" : "") + '"><b>' + x.r + (x.w ? ' W' : '') + '</b><i style="height:' + Math.max(4, x.r / maxR * 90) + '%"></i><small>' + x.n + '</small></div>'; }).join("") : '<div class="muted">Fills in as overs are completed</div>') + '</div></div>';
+  var pts = points(d);
+  h += '<div class="card c4"><h2>TALKING POINTS</h2><ul class="pts">' + (pts.length ? pts.map(function(t){ return "<li>" + t + "</li>"; }).join("") : '<li class="muted">Points appear as the match develops</li>') + '</ul></div></div>';
+  root.innerHTML = h; root.className = "fade";
+  setTimeout(function(){ root.className = ""; }, 600);
+}
+var lastRaw = "", cur = null;
+function load(){ var raw = localStorage.getItem(KEY) || ""; if(raw !== lastRaw){ lastRaw = raw; try { cur = raw ? JSON.parse(raw) : null; } catch(e){ cur = null; } render(cur); } tickAge(); }
+function tickAge(){
+  var el = $("age"); if(!el || !cur) return;
+  var s = Math.round((Date.now() - cur.at) / 1000);
+  el.textContent = s < 5 ? "LIVE" : "UPDATED " + (s < 90 ? s + " S" : Math.round(s / 60) + " MIN") + " AGO";
+  el.className = "age " + (s < 75 ? "ok" : "old");
+}
+window.addEventListener("storage", function(e){ if(e.key === KEY) load(); });
+setInterval(load, 1000);
+load();
+})();
+</script>
+</body>
+</html>
