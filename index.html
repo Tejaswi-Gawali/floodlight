@@ -1023,7 +1023,7 @@
     display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;
   }
   .bcast-player-card{
-    position:relative;display:flex;align-items:stretch;min-height:150px;
+    position:relative;display:flex;align-items:stretch;min-height:104px;
     border-radius:10px;overflow:hidden;border:2px solid rgba(255,255,255,0.28);
     background:linear-gradient(100deg,#3a060c 0%,#9e1520 45%,#c81f2f 100%);
     box-shadow:0 10px 22px rgba(0,0,0,0.55);
@@ -1078,12 +1078,12 @@
   }
   .bcast-player-card .pc-flag img{width:100%;height:100%;object-fit:cover;display:block;}
   .bcast-player-card .role-tag{
-    font-family:"Teko",sans-serif;font-size:22px;font-weight:700;letter-spacing:0.08em;
+    font-family:"Teko",sans-serif;font-size:18px;font-weight:700;letter-spacing:0.08em;
     text-transform:uppercase;color:#fff;line-height:1;
   }
   .bcast-player-card .pc-name{
     max-width:100%;padding:4px 12px 0;
-    font-family:"Teko",sans-serif;font-size:34px;font-weight:700;color:#fff;line-height:1;
+    font-family:"Teko",sans-serif;font-size:26px;font-weight:700;color:#fff;line-height:1;
     text-transform:uppercase;letter-spacing:0.03em;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   }
@@ -1125,7 +1125,7 @@
   @media (min-width:761px){
     .bcast-player-card{overflow:visible;--pop:34px;}
     .bcast-player-card .avatar{
-      width:126px;margin-top:calc(-1 * var(--pop));background:transparent;border-radius:0 0 0 8px;
+      width:104px;margin-top:calc(-1 * var(--pop));background:transparent;border-radius:0 0 0 8px;
       -webkit-mask-image:linear-gradient(to bottom,#000 var(--pop),transparent var(--pop)),linear-gradient(90deg,#000 80%,transparent);
       mask-image:linear-gradient(to bottom,#000 var(--pop),transparent var(--pop)),linear-gradient(90deg,#000 80%,transparent);
     }
@@ -1135,13 +1135,16 @@
   }
   .bcast-player-card .pscore-wrap{display:flex;align-items:baseline;gap:6px;padding:0 12px;margin-top:auto;flex-wrap:nowrap;}
   .bcast-player-card .pscore{
-    font-family:"Teko",sans-serif;font-size:62px;font-weight:700;color:#fff;line-height:0.95;white-space:nowrap;
+    font-family:"Teko",sans-serif;font-size:44px;font-weight:700;color:#fff;line-height:0.95;white-space:nowrap;
     display:inline-block;transform:skewX(-8deg);text-shadow:0 3px 0 rgba(0,0,0,0.4);
   }
-  .bcast-player-card .pballs{font-family:"Teko",sans-serif;font-size:34px;font-weight:600;color:var(--six);display:inline-block;transform:skewX(-8deg);}
-  .bcast-player-card .pstats{padding:2px 12px 0;font-size:13px;color:rgba(255,255,255,0.8);font-family:"Work Sans",sans-serif;}
+  .bcast-player-card .pballs{font-family:"Teko",sans-serif;font-size:24px;font-weight:600;color:var(--six);display:inline-block;transform:skewX(-8deg);}
+  .bcast-player-card .pstats{padding:1px 12px 0;font-size:11px;color:rgba(255,255,255,0.8);font-family:"Work Sans",sans-serif;}
   .bcast-player-card .pstats:last-child{padding-bottom:7px;}
-  .bcast-player-card .pstats b{color:#fff;font-size:14px;}
+  .bcast-player-card .pstats b{color:#fff;font-size:12px;}
+  .bcast-player-card.bat .pstats + .pstats{display:none;}                /* the "in boundaries" line: dropped so the ground shows */
+  .bcast-player-card .pstats.pover{min-height:0;}
+  .pover .bcast-ball{min-width:18px;height:18px;font-size:12px;}
 
   .bcast-brand{
     display:flex;align-items:center;gap:6px;font-size:10.5px;
@@ -1619,7 +1622,7 @@
     .card-bat{height:46px;width:16px;}
     .bcast-lastball{font-size:56px;min-height:80px;}
     .bcast-player-card .avatar{width:88px;}
-    @media (min-width:761px){ .bcast-player-card .avatar{width:126px;} }
+    @media (min-width:761px){ .bcast-player-card .avatar{width:104px;} }
     .bcast-player-card .pc-name{font-size:26px;}
     .bcast-player-card .pc-name.long{font-size:21px;}
     .bcast-player-card .pc-name.xlong{font-size:18px;}
@@ -3431,7 +3434,7 @@
   // the biggest name size that fits the card: wide enough for short names, shrinking for long ones, never cut off
   function fitName(el, text){
     var w = ((el.parentNode && el.parentNode.clientWidth) || 255) - 24;   // the card body, not the name itself (that shrinks to its text)
-    el.style.fontSize = Math.max(14, Math.min(34, Math.floor(w * 1.85 / Math.max(String(text).length, 1)))) + "px";
+    el.style.fontSize = Math.max(13, Math.min(26, Math.floor(w * 1.6 / Math.max(String(text).length, 1)))) + "px";
   }
 
   function renderCricket(){
