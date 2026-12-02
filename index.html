@@ -1385,6 +1385,20 @@
   .pover .bcast-ball{min-width:22px;height:22px;padding:0 2px;font-size:15px;border-radius:5px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5);}
   .pover .oh-balls{gap:4px;}
 
+  /* ---------- stale-score dot, subscriber goal bar, star-watch banner ---------- */
+  .stale-dot{position:fixed;left:10px;top:10px;width:13px;height:13px;border-radius:50%;z-index:66;pointer-events:none;background:#ffb300;box-shadow:0 0 0 3px rgba(255,179,0,.3);animation:stale-p 1.8s ease-in-out infinite;}
+  .stale-dot[hidden]{display:none;}
+  @keyframes stale-p{50%{box-shadow:0 0 0 7px rgba(255,179,0,0);}}
+  .sub-goal{position:fixed;right:16px;top:14px;z-index:60;width:clamp(200px,20vw,330px);padding:6px 12px 8px;border-radius:12px;background:rgba(10,18,36,.82);border:1.5px solid rgba(255,213,74,.7);color:#fff;font-family:"Teko",sans-serif;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.4);}
+  .sub-goal[hidden]{display:none;}
+  .sg-top{display:flex;justify-content:space-between;font-size:clamp(15px,1.6vw,24px);letter-spacing:.08em;line-height:1.1;}
+  .sg-top b{color:#ffd54a;}
+  .sg-bar{height:9px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:3px;}
+  .sg-bar i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#ffb300,#fff3b8);transition:width 1s ease;}
+  .sub-goal.done{border-color:#7dffb0;} .sub-goal.done .sg-bar i{background:linear-gradient(90deg,#2fd27a,#c8ffe0);}
+  body.scorer-mode .sub-goal, body.scorer-mode .stale-dot{display:none !important;}
+  .info-banner.star{border-left-color:#ffd54a;} .info-banner.star .ib-kicker{color:#ffd54a;}
+
   /* ---------- reconnecting badge: small and calm, bottom left above the ticker ---------- */
   .reconnect{
     position:fixed;left:16px;bottom:62px;z-index:66;pointer-events:none;display:flex;align-items:center;gap:10px;
@@ -2109,6 +2123,13 @@
     <button class="btn secondary" id="subShowBtn">Show on screen</button>
     <button class="btn secondary" id="subTestBtn">Test</button>
   </div>
+  <label class="field-label" style="margin-top:14px;">Subscriber goal bar</label>
+  <p style="margin-top:-4px;">Shows "Next goal" with a bar that fills each time you show a new subscriber name. Type the goal and how many subscribers you have now; leave the goal empty to hide the bar.</p>
+  <div class="btn-row" style="align-items:center;">
+    <input class="field-input" id="goalTarget" type="number" min="0" placeholder="Goal, e.g. 1000" style="max-width:150px;">
+    <input class="field-input" id="goalNow" type="number" min="0" placeholder="Have now" style="max-width:150px;">
+    <button class="btn secondary" id="goalSaveBtn">Save goal</button>
+  </div>
 
   <label class="field-label" for="seTokenInput" style="margin-top:16px;">Automatic: StreamElements token</label>
   <p style="margin-top:-4px;">Connect your YouTube channel at <b>streamelements.com</b>, then copy your <b>JWT Token</b> (avatar menu → Channels → your channel → Show secrets) and paste it here. Every new subscriber then pops up by itself, and channel members show as "New member". The token stays only in this browser.</p>
@@ -2246,6 +2267,8 @@
 </div>
 <div class="poll-box" id="pollBox" hidden></div>
 <div class="prematch" id="prematch" hidden></div>
+<div class="stale-dot" id="staleDot" hidden role="status" aria-label="Score has not changed for a while"></div>
+<div class="sub-goal" id="subGoal" hidden><div class="sg-top"><span>🔔 NEXT GOAL <b id="sgGoal">1,000</b></span><span id="sgCount">0</span></div><div class="sg-bar"><i id="sgFill"></i></div></div>
 <div class="reconnect" id="reconnectBadge" hidden aria-live="polite"><span class="rc-spin">⟳</span><span id="reconnectText">Reconnecting to live data…</span></div>
 <div class="toss-screen" id="tossScreen" hidden>
   <div class="ts-kicker">THE TOSS</div>
@@ -3213,6 +3236,7 @@
     $("bcBowled3").textContent = oversToBalls(sw.overs);
 
     renderPlayerExtras(m);
+    watchScore(m);
     updateBreakBadge(m);
     updateTossScreen(m);
     updateRainFx(m);
@@ -5385,6 +5409,42 @@
   }
 
   var cbStaleRun = {}, cbRetryFast = false;
+  // ---- stale-score dot: the feed answers, but nothing has moved for a while during live play ----
+  var STALE_SCORE_MS = 180000;
+  try { var stSec = +new URLSearchParams(window.location.search).get("stale"); if(stSec > 0) STALE_SCORE_MS = stSec * 1000; } catch(e){}
+  var scoreWatch = {key: "", at: Date.now()};
+  function watchScore(m){
+    if(!m || m.isDemo || !m.score || !scoreWatch) return;      // the first draw is before this is set up
+    var k = m.id + "|" + m.score.runs + "/" + m.score.wkts + "|" + m.score.overs;
+    if(k !== scoreWatch.key){ scoreWatch.key = k; scoreWatch.at = Date.now(); }
+  }
+  function updateStaleDot(){
+    var el = $("staleDot"); if(!el || SCORER_MODE) return;
+    var m = findActiveMatch(), st = m ? String(m._state || "") : "";
+    var inPlay = !!m && !m.isDemo && !m.finished && /progress/i.test(st) && !/break|stumps|lunch|tea|drinks|rain|delay|toss/i.test(st);
+    var stale = inPlay && cbKeys.length && cbFailRun < 2 && Date.now() - scoreWatch.at > STALE_SCORE_MS;
+    el.hidden = !stale;
+    if(stale) el.title = "No score change for " + Math.round((Date.now() - scoreWatch.at) / 60000) + " min: Cricbuzz may be stuck, or play is stopped";
+  }
+  setInterval(updateStaleDot, 5000);
+
+  // ---- subscriber goal bar ----
+  var subGoal = {goal: 0, count: 0};
+  try { var sg = JSON.parse(localStorage.getItem("floodlight_subgoal") || "null"); if(sg && sg.goal >= 0) subGoal = {goal: +sg.goal || 0, count: +sg.count || 0}; } catch(e){}
+  function saveGoal(){ try { localStorage.setItem("floodlight_subgoal", JSON.stringify(subGoal)); } catch(e){} }
+  function renderGoal(){
+    var el = $("subGoal"); if(!el || SCORER_MODE) return;
+    el.hidden = !(subGoal.goal > 0);
+    if(el.hidden) return;
+    $("sgGoal").textContent = subGoal.goal.toLocaleString(); $("sgCount").textContent = subGoal.count.toLocaleString() + " / " + subGoal.goal.toLocaleString();
+    $("sgFill").style.width = Math.min(100, subGoal.count / subGoal.goal * 100).toFixed(1) + "%";
+    el.classList.toggle("done", subGoal.count >= subGoal.goal);
+  }
+  function bumpGoal(n){
+    if(!(subGoal.goal > 0) || !(n > 0)) return;
+    var was = subGoal.count; subGoal.count += n; saveGoal(); renderGoal();
+    if(was < subGoal.goal && subGoal.count >= subGoal.goal) queueBanner({cls: "star", kicker: "🎉 GOAL REACHED", main: subGoal.goal.toLocaleString() + " subscribers", sub: "Thank you for being part of it"});
+  }
   // ---- auto-reconnect: when the feed can't be reached, retry quietly with growing waits and say so on screen ----
   var cbFailRun = 0, cbWasDown = false, cbBackTimer = null, CB_BACKOFF_MS = [3000, 5000, 8000, 12000, 20000];
   function cbBackoffMs(){ return CB_BACKOFF_MS[Math.min(Math.max(cbFailRun, 1) - 1, CB_BACKOFF_MS.length - 1)]; }
@@ -5737,6 +5797,7 @@
 
   function queueSubscribers(names, kind){
     names.forEach(function(n){ subQueue.push({name: n, kind: kind || "sub"}); });
+    if(!kind || kind === "sub") bumpGoal(names.length);
     if(!subShowing) showNextSubscriber();
   }
 
@@ -5784,6 +5845,12 @@
       if(sendSubscribers(subInput.value)){ subInput.value = ""; closeDrawer(); }
     }
     $("subShowBtn").addEventListener("click", showTyped);
+    $("goalTarget").value = subGoal.goal || ""; $("goalNow").value = subGoal.goal ? subGoal.count : "";
+    $("goalSaveBtn").addEventListener("click", function(){
+      subGoal = {goal: Math.max(0, parseInt($("goalTarget").value, 10) || 0), count: Math.max(0, parseInt($("goalNow").value, 10) || 0)};
+      saveGoal(); renderGoal(); showToast(subGoal.goal ? "Goal saved" : "Goal bar hidden");
+    });
+    renderGoal();
     subInput.addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); showTyped(); } });
     $("subTestBtn").addEventListener("click", function(){
       var samples = ["Rahul Sharma", "Priya Patel", "Cricket Fan 99", "Arjun Mehta", "Sneha K"];
@@ -6463,6 +6530,12 @@
       if(!b || !b.name || b.name === "—") return;
       var ps = parseBatStat(b.stat), r = +ps.runs || 0, bb = +ps.balls || 0;
       var prev = st.batRuns[b.name];
+      if(prev != null && r > prev && bb >= 6 && r * 100 / bb > 150){
+        [20, 30, 40].forEach(function(t){
+          if(prev < t && r >= t) queueBanner({cls: "star", kicker: "⚡ STAR WATCH", main: b.name,
+            sub: r + " off " + bb + " · SR " + (r * 100 / bb).toFixed(0) + (b.fours || b.six ? " · " + (b.fours || 0) + "×4 " + (b.six || 0) + "×6" : "")});
+        });
+      }
       if(prev != null && r > prev){
         [50, 100, 150, 200].forEach(function(t){
           if(prev < t && r >= t) queueFx({cls: "milestone", num: String(t), word: t === 50 ? "FIFTY!" : t === 100 ? "CENTURY!" : t + " UP!",
