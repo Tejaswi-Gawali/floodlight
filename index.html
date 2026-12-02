@@ -1404,6 +1404,16 @@
   body.calm .flight, body.calm .mote{display:none;}
   @media (prefers-reduced-motion: reduce){ .flight,.mote{display:none;} #bcScoreA.roll,#bcOversA.roll{animation:none;} .win-pill{transition:none;} }
 
+  /* ---------- compact layout: give the stadium picture its space back ---------- */
+  .over-dots, .bcast-pp, .bcast-break{display:none !important;}
+  .bcast-players-row .bcast-player-card .pstats.pover{display:none;}          /* this over is already in the Recent row */
+  .bcast-players-row .bcast-player-card{min-height:92px;}
+  .bcast-players-row .bcast-player-card .pscore{font-size:38px;}
+  .bcast-players-row .bcast-player-card .pballs{font-size:21px;}
+  .bcast-players-row .bcast-player-card .pc-name{font-size:23px;padding-top:2px;}
+  .bcast-players-row .bcast-player-card .role-header{padding:2px 10px;}
+  .bcast-players-row .bcast-player-card .pstats{font-size:10px;}
+
   /* ---------- momentum arrow ---------- */
   .mom{display:inline-block;margin-left:6px;font-size:.8em;line-height:1;}
   .mom.up{color:#5fe08f;animation:mom-up 1.4s ease-in-out infinite;}
@@ -5913,6 +5923,10 @@
   function ctxFacts(m){
     var el = $("bcContextMsg"), items = [(el && el.dataset.base) || ""];
     if(!m || !m.score) return items;
+    var ppn = activePowerplay(m);
+    if(ppn) items.push("⚡ " + ppn.label + (ppn.run != null ? " " + ppn.run + "/" + (ppn.wk || 0) : "") + " · TILL OVER " + Math.round(ppn.to));
+    var stt = String(m._state || "");
+    if(/lunch/i.test(stt)) items.unshift("🍽 LUNCH"); else if(/tea/i.test(stt)) items.unshift("☕ TEA"); else if(/drink/i.test(stt)) items.unshift("💧 DRINKS"); else if(/innings break/i.test(stt)) items.unshift("⏸ INNINGS BREAK"); else if(/stumps/i.test(stt)) items.unshift("🌙 STUMPS");
     if(m.partnership) items.push("PARTNERSHIP " + m.partnership.runs + " (" + m.partnership.balls + ")");
     var proj = projectedScore(m); if(proj) items.push("PROJECTED SCORE " + proj);
     if(m.crr) items.push("RUN RATE " + (+m.crr).toFixed(2) + (m.rrr ? " · NEEDED " + (+m.rrr).toFixed(2) : ""));
