@@ -1309,6 +1309,82 @@
     .interstitial.ix-in, .interstitial.ix-in .ix-panel{animation:none;}
   }
 
+  /* ---------- toss screen ---------- */
+  .toss-screen{
+    position:fixed;inset:0;z-index:62;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6vh;
+    background:radial-gradient(ellipse at 50% 40%,rgba(18,40,90,0.92),rgba(3,8,20,0.97) 70%);color:#fff;text-align:center;
+    font-family:"Teko",sans-serif;padding:3vh 3vw;animation:ts-in .5s ease both;
+  }
+  .toss-screen[hidden]{display:none;}
+  @keyframes ts-in{from{opacity:0;transform:scale(1.04);}to{opacity:1;transform:none;}}
+  .ts-kicker{font-size:clamp(22px,3.6vh,40px);letter-spacing:.3em;color:#ffd54a;}
+  .ts-title{font-size:clamp(18px,3vh,32px);letter-spacing:.08em;color:rgba(255,255,255,.7);text-transform:uppercase;}
+  .ts-row{display:flex;align-items:center;justify-content:center;gap:clamp(20px,6vw,90px);margin-top:1vh;}
+  .ts-team{display:flex;flex-direction:column;align-items:center;gap:1vh;min-width:16vw;opacity:.8;transition:transform .6s, opacity .6s, filter .6s;}
+  .ts-team .ts-flag{width:clamp(90px,13vw,200px);height:clamp(60px,8.7vw,134px);border-radius:6px;overflow:hidden;box-shadow:0 0 0 3px rgba(255,255,255,.35);background:#0a1220;display:flex;align-items:center;justify-content:center;}
+  .ts-team .ts-flag img{width:100%;height:100%;object-fit:cover;display:block;}
+  .ts-team .ts-name{font-size:clamp(28px,5.2vh,60px);font-weight:700;letter-spacing:.04em;text-transform:uppercase;line-height:1;}
+  .ts-team.won{opacity:1;transform:scale(1.14);filter:drop-shadow(0 0 22px rgba(255,213,74,.85));}
+  .ts-team.won .ts-flag{box-shadow:0 0 0 4px #ffd54a;}
+  .ts-team.lost{opacity:.45;filter:grayscale(.5);}
+  .ts-coin{width:clamp(90px,12vh,150px);height:clamp(90px,12vh,150px);perspective:700px;}
+  .ts-coin-inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;}
+  .ts-coin.spinning .ts-coin-inner{animation:coin-spin 1.1s linear infinite;}
+  .ts-coin.landed .ts-coin-inner{animation:coin-land 2.3s cubic-bezier(.2,.8,.3,1) forwards;}
+  .ts-face{
+    position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:clamp(40px,6vh,72px);color:#7a4a00;
+    background:radial-gradient(circle at 35% 30%,#fff3b0,#e0a414 58%,#9a6a00);border:clamp(4px,.8vh,8px) solid #ffd54a;
+    box-shadow:inset 0 0 18px rgba(0,0,0,.3),0 0 24px rgba(255,213,74,.45);backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  }
+  .ts-face.back{transform:rotateY(180deg);}
+  @keyframes coin-spin{to{transform:rotateY(360deg);}}
+  @keyframes coin-land{
+    0%{transform:translateY(0) scale(1) rotateY(0deg);}
+    45%{transform:translateY(-9vh) scale(1.3) rotateY(1080deg);}
+    100%{transform:translateY(0) scale(1) rotateY(1800deg);}
+  }
+  .ts-result{font-size:clamp(34px,6.8vh,84px);font-weight:700;letter-spacing:.05em;text-transform:uppercase;line-height:1.05;margin-top:1.5vh;min-height:1.1em;}
+  .toss-screen.pending .ts-result{opacity:.75;animation:ts-pulse 1.4s ease-in-out infinite;}
+  @keyframes ts-pulse{50%{opacity:.35;}}
+  .ts-choice{font-size:clamp(24px,4.4vh,54px);letter-spacing:.06em;color:#ffd54a;text-transform:uppercase;opacity:0;transform:translateY(12px);transition:opacity .6s, transform .6s;}
+  .toss-screen.revealed .ts-choice{opacity:1;transform:none;}
+  .ts-result{transition:opacity .5s;}
+  .ts-xi{display:flex;gap:4vw;margin-top:1.4vh;font-family:"Work Sans",sans-serif;font-size:clamp(11px,1.7vh,18px);line-height:1.5;color:rgba(255,255,255,.82);max-width:92vw;opacity:0;transition:opacity .8s .4s;}
+  .toss-screen.revealed .ts-xi{opacity:1;}
+  .ts-xi b{display:block;font-family:"Teko",sans-serif;font-size:1.6em;letter-spacing:.08em;color:#ffd54a;}
+  @media (prefers-reduced-motion: reduce){ .ts-coin.spinning .ts-coin-inner{animation-duration:3s;} .toss-screen{animation:none;} }
+
+  /* ---------- rain delay ---------- */
+  .rain-fx{position:fixed;inset:0;z-index:58;pointer-events:none;animation:ts-in .8s ease both;}
+  .rain-fx[hidden]{display:none;}
+  .rain-fx::before{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(8,20,48,.62),rgba(8,20,48,.3) 55%,rgba(8,20,48,.5));}
+  .rain-fx canvas{position:absolute;inset:0;width:100%;height:100%;}
+  .rain-pill{
+    position:absolute;left:50%;top:14%;transform:translateX(-50%);display:flex;align-items:center;gap:18px;
+    padding:12px 34px 12px 24px;border-radius:70px;background:linear-gradient(100deg,#0b1f5c,#1a4aa8);border:2px solid #9fd0ff;
+    box-shadow:0 14px 34px rgba(0,0,0,.55),0 0 34px rgba(110,180,255,.45);color:#fff;font-family:"Teko",sans-serif;max-width:92vw;
+  }
+  .rp-icon{font-size:clamp(40px,7vh,76px);animation:rp-bob 2.6s ease-in-out infinite;}
+  @keyframes rp-bob{50%{transform:translateY(-6px) rotate(-6deg);}}
+  .rp-title{font-size:clamp(30px,5.6vh,64px);font-weight:700;letter-spacing:.08em;line-height:1;color:#bfe3ff;}
+  .rp-sub{font-size:clamp(16px,2.6vh,30px);letter-spacing:.04em;opacity:.9;line-height:1.1;}
+  .rp-score{font-size:clamp(18px,3vh,34px);color:#ffd54a;letter-spacing:.05em;margin-top:2px;}
+  @media (prefers-reduced-motion: reduce){ .rp-icon{animation:none;} .rain-fx{animation:none;} }
+  body.scorer-mode .toss-screen, body.scorer-mode .rain-fx{display:none !important;}
+
+  /* ---------- extra player-card details ---------- */
+  .bcast-break{background:linear-gradient(180deg,#8fd3ff,#3b8fd6);color:#04203a;}
+  .bcast-break span{color:#04203a;transform:none;}
+  .bcast-player-card .pc-mile{margin-right:auto;font-family:"Teko",sans-serif;font-size:18px;letter-spacing:.06em;color:#ffe27a;white-space:nowrap;}
+  .pc-mile-bar{
+    position:absolute;left:2px;bottom:2px;height:5px;width:0;border-radius:0 3px 3px 8px;
+    background:linear-gradient(90deg,#ffb300,#fff3b8);box-shadow:0 0 10px rgba(255,213,74,.75);transition:width .9s ease;pointer-events:none;
+  }
+  .bcast-player-card .pover{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-height:24px;}
+  .pover-l{font-family:"Teko",sans-serif;font-size:15px;letter-spacing:.1em;color:rgba(255,255,255,.75);}
+  .pover .bcast-ball{min-width:22px;height:22px;padding:0 2px;font-size:15px;border-radius:5px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5);}
+  .pover .oh-balls{gap:4px;}
+
   /* ---------- subscriber shout-out ---------- */
   .sub-alert-wrap{
     position:fixed;left:50%;bottom:66px;transform:translateX(-50%);z-index:70;pointer-events:none;
@@ -1655,6 +1731,7 @@
               <div class="bcast-overs">OVERS: <span id="bcOversA">0.0</span></div>
               <div class="bcast-overs bcast-target" id="bcTargetA" hidden>TARGET: <span id="bcTargetVal">0</span></div>
               <div class="bcast-overs bcast-pp" id="bcPpBadge" hidden>⚡ <span id="bcPpText">POWERPLAY</span></div>
+              <div class="bcast-overs bcast-break" id="bcBreakBadge" hidden><span id="bcBreakText">LUNCH</span></div>
             </div>
           </div>
         </div>
@@ -1786,22 +1863,24 @@
           <div class="bcast-player-card bat" id="bcCard1">
             <div class="avatar" id="bcAvatar1"></div>
             <div class="pc-body">
-              <div class="role-header"><span class="pc-flag" id="bcFlag1"></span><span class="role-tag">Batter</span></div>
+              <div class="role-header"><span class="pc-mile" id="bcMileT1"></span><span class="pc-flag" id="bcFlag1"></span><span class="role-tag">Batter</span></div>
               <div class="pc-name" id="bcName1">—</div>
               <div class="pscore-wrap"><span class="pscore" id="bcScore1">0</span><span class="pballs" id="bcBalls1">(0)</span><span class="card-bat" aria-hidden="true"><svg viewBox="0 0 30 92"><defs><linearGradient id="batWood1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#caa15f"/><stop offset="0.5" stop-color="#f4dfae"/><stop offset="1" stop-color="#b98c4c"/></linearGradient></defs><rect x="12" y="1" width="6" height="30" rx="2.5" fill="#1f2a44"/><path d="M12 7h6M12 12h6M12 17h6M12 22h6" stroke="#3d4f7a" stroke-width="1.4"/><path d="M11 30h8l5 4v50q0 6-9 6t-9-6V34z" fill="url(#batWood1)" stroke="#8a6431" stroke-width="1"/><path d="M15 36v48" stroke="rgba(120,80,30,0.35)" stroke-width="1.2"/></svg></span></div>
               <div class="pstats">4s <b id="bc4s1">0</b> · 6s <b id="bc6s1">0</b> · SR <b id="bcSr1">0.00</b></div>
               <div class="pstats">In boundaries <b id="bcBd1">0</b> runs (<b id="bcBp1">0</b>%)</div>
             </div>
+            <i class="pc-mile-bar" id="bcMileB1"></i>
           </div>
           <div class="bcast-player-card bat" id="bcCard2">
             <div class="avatar" id="bcAvatar2"></div>
             <div class="pc-body">
-              <div class="role-header"><span class="pc-flag" id="bcFlag2"></span><span class="role-tag">Batter</span></div>
+              <div class="role-header"><span class="pc-mile" id="bcMileT2"></span><span class="pc-flag" id="bcFlag2"></span><span class="role-tag">Batter</span></div>
               <div class="pc-name" id="bcName2">—</div>
               <div class="pscore-wrap"><span class="pscore" id="bcScore2">0</span><span class="pballs" id="bcBalls2">(0)</span><span class="card-bat" aria-hidden="true"><svg viewBox="0 0 30 92"><defs><linearGradient id="batWood2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#caa15f"/><stop offset="0.5" stop-color="#f4dfae"/><stop offset="1" stop-color="#b98c4c"/></linearGradient></defs><rect x="12" y="1" width="6" height="30" rx="2.5" fill="#1f2a44"/><path d="M12 7h6M12 12h6M12 17h6M12 22h6" stroke="#3d4f7a" stroke-width="1.4"/><path d="M11 30h8l5 4v50q0 6-9 6t-9-6V34z" fill="url(#batWood2)" stroke="#8a6431" stroke-width="1"/><path d="M15 36v48" stroke="rgba(120,80,30,0.35)" stroke-width="1.2"/></svg></span></div>
               <div class="pstats">4s <b id="bc4s2">0</b> · 6s <b id="bc6s2">0</b> · SR <b id="bcSr2">0.00</b></div>
               <div class="pstats">In boundaries <b id="bcBd2">0</b> runs (<b id="bcBp2">0</b>%)</div>
             </div>
+            <i class="pc-mile-bar" id="bcMileB2"></i>
           </div>
           <div class="bcast-player-card bowl" id="bcCard3">
             <div class="avatar" id="bcAvatar3"></div>
@@ -1809,8 +1888,8 @@
               <div class="role-header"><span class="pc-flag" id="bcFlag3"></span><span class="role-tag">Bowler</span></div>
               <div class="pc-name" id="bcName3">—</div>
               <div class="pscore-wrap"><span class="pscore" id="bcScore3">0-0</span><span class="pballs" id="bcBalls3">(0)</span><span class="rolling-ball card-ball" aria-hidden="true"><svg viewBox="0 0 100 100"><defs><radialGradient id="ballShadeCard" cx="38%" cy="32%" r="72%"><stop offset="0" stop-color="#ff6d5e"/><stop offset="0.45" stop-color="#d0181b"/><stop offset="1" stop-color="#560405"/></radialGradient><clipPath id="ballClipCard"><circle cx="50" cy="50" r="46"/></clipPath></defs><circle cx="50" cy="50" r="46" fill="url(#ballShadeCard)"/><g clip-path="url(#ballClipCard)"><g class="ball-seam"><path d="M-4 30 Q50 72 104 30" fill="none" stroke="#8a0d10" stroke-width="7"/><path d="M-4 27 Q50 69 104 27" fill="none" stroke="#fff1d0" stroke-width="1.8" stroke-dasharray="3.2 2.4"/><path d="M-4 33 Q50 75 104 33" fill="none" stroke="#fff1d0" stroke-width="1.8" stroke-dasharray="3.2 2.4"/></g></g><ellipse cx="36" cy="30" rx="15" ry="9" fill="rgba(255,255,255,0.32)"/></svg></span></div>
-              <div class="pstats">Econ <b id="bcEcon3">0.00</b> · Maidens <b id="bcMaid3">0</b></div>
-              <div class="pstats">Balls bowled <b id="bcBowled3">0</b></div>
+              <div class="pstats">Econ <b id="bcEcon3">0.00</b> · Maidens <b id="bcMaid3">0</b> · Balls <b id="bcBowled3">0</b></div>
+              <div class="pstats pover"><span class="pover-l">THIS OVER</span><span class="oh-balls" id="bcBowlOver"></span></div>
             </div>
           </div>
         </div>
@@ -2115,6 +2194,8 @@
   <button class="btn" id="previewSixBtn" style="margin-bottom:8px;background:var(--six);color:#241a00;">Preview SIX</button>
   <button class="btn secondary" id="previewWicketBtn">Preview WICKET</button>
   <button class="btn secondary" id="previewFiftyBtn" style="margin-top:8px;">Preview FIFTY</button>
+  <button class="btn secondary" id="previewTossBtn" style="margin-top:8px;">Preview TOSS screen</button>
+  <button class="btn secondary" id="previewRainBtn" style="margin-top:8px;">Preview RAIN delay</button>
 
   <hr class="divider">
 
@@ -2151,6 +2232,22 @@
 </div>
 <div class="poll-box" id="pollBox" hidden></div>
 <div class="prematch" id="prematch" hidden></div>
+<div class="toss-screen" id="tossScreen" hidden>
+  <div class="ts-kicker">THE TOSS</div>
+  <div class="ts-title" id="tsTitle"></div>
+  <div class="ts-row">
+    <div class="ts-team" id="tsTeamA"></div>
+    <div class="ts-coin spinning" id="tsCoin" aria-hidden="true"><div class="ts-coin-inner"><span class="ts-face">★</span><span class="ts-face back">★</span></div></div>
+    <div class="ts-team" id="tsTeamB"></div>
+  </div>
+  <div class="ts-result" id="tsResult">TOSS IN PROGRESS…</div>
+  <div class="ts-choice" id="tsChoice"></div>
+  <div class="ts-xi" id="tsXi" hidden></div>
+</div>
+<div class="rain-fx" id="rainFx" hidden>
+  <canvas id="rainCanvas"></canvas>
+  <div class="rain-pill"><span class="rp-icon" id="rpIcon">☔</span><div class="rp-text"><div class="rp-title" id="rpTitle">RAIN DELAY</div><div class="rp-sub" id="rpSub">Play has been stopped</div><div class="rp-score" id="rpScore"></div></div></div>
+</div>
 
 <div class="interstitial" id="interstitial" hidden aria-live="polite">
   <div class="ix-panel">
@@ -3100,6 +3197,10 @@
     $("bcMaid3").textContent = sw.maidens;
     $("bcBowled3").textContent = oversToBalls(sw.overs);
 
+    renderPlayerExtras(m);
+    updateBreakBadge(m);
+    updateTossScreen(m);
+    updateRainFx(m);
     if(celebType) triggerCelebration(celebType);
 
     $("pointsTitle").textContent = pointsTitleFor(m);
@@ -4465,7 +4566,7 @@
     if(k === "p"){ togglePoll(); return; }
     if(k === "c"){ togglePrematch(); return; }
     var type = k === "s" ? "scorecard" : k === "t" ? "squads" : k === "m" ? "summary" : k === "r" ? "chart" : k === "e" ? "result" : null;
-    if(e.key === "Escape"){ hideBreak(); hidePrematch(); }
+    if(e.key === "Escape"){ hideBreak(); hidePrematch(); var am0 = findActiveMatch(); if(am0) tossDismissed[am0.id] = true; tossPreviewUntil = 0; rainUi.previewUntil = 0; updateTossScreen(am0); updateRainFx(am0); }
     else if(type){
       if(!showBreak(type)){
         showToast(activeSport !== "cricket" ? "Switch to the Cricket tab to show this." :
@@ -5307,6 +5408,7 @@
             // before the first ball Cricbuzz sends no scoreboard section, but the playing XI is already announced
             cbFetchTeams(m, cbId);
             var hs = commRaw && commRaw.matchheaders;
+            if(hs && hs.tossresults && hs.tossresults.tosswinnername) m._toss = {winner: hs.tossresults.tosswinnername, decision: hs.tossresults.decision || ""};
             cbStatus = "Waiting for the first ball" + (hs && hs.state ? " (" + hs.state + ")" : "");
           }
           if(parsed){
@@ -5402,6 +5504,145 @@
     startCricbuzz(raw, true);
   });
   if(!SCORER_MODE) startCricbuzz(savedCbKey);
+
+  /* ---------------- toss screen, rain delay, break badge, batter/bowler extras ---------------- */
+  var tossDismissed = {}, tossUi = {id: null, landedAt: 0, revealTimer: null}, tossPreviewUntil = 0;
+  function tossInfo(m){
+    var t = m && m._toss;
+    if(t && t.winner) return {winner: t.winner, bat: /bat/i.test(t.decision || "")};
+    var mm = String((m && m.sub) || "").match(/^(.+?) (?:won the toss and )?(?:opt(?:ed)?|elect(?:ed)?|chose|decided) to (bat|bowl|field)/i);
+    return mm ? {winner: mm[1].trim(), bat: /bat/i.test(mm[2])} : null;
+  }
+  function sameTeam(a, b){ var x = cbTeamKey(a), y = cbTeamKey(b); return !!x && !!y && (x === y || x.indexOf(y) !== -1 || y.indexOf(x) !== -1); }
+  function tossTeamHTML(name){
+    return '<div class="ts-flag">' + teamFlagHTML(name) + '</div><div class="ts-name">' + esc(name) + '</div>';
+  }
+  function updateTossScreen(m){
+    var el = $("tossScreen");
+    if(!el || SCORER_MODE || !tossUi || !tossDismissed) return;      // the first draw happens before these are set up
+    var preview = Date.now() < tossPreviewUntil;
+    var on = !!m && ((preview) || (!m.isDemo && !m.finished && /toss/i.test(m._state || "") && !tossDismissed[m.id])) && !prematchVisible();
+    if(!on){
+      if(!el.hidden){ el.hidden = true; clearTimeout(tossUi.revealTimer); tossUi.id = null; }
+      return;
+    }
+    var info = tossInfo(m);
+    if(preview && !info) info = {winner: m.teamA, bat: false};
+    if(el.hidden || tossUi.id !== m.id){
+      el.hidden = false; tossUi.id = m.id; tossUi.landedAt = 0;
+      el.className = "toss-screen pending";
+      $("tsCoin").className = "ts-coin spinning";
+      $("tsTitle").textContent = (m.comp || "").split(" · ").reverse().join(" · ");
+      $("tsTeamA").innerHTML = tossTeamHTML(m.teamA); $("tsTeamB").innerHTML = tossTeamHTML(m.teamB);
+      $("tsTeamA").className = "ts-team"; $("tsTeamB").className = "ts-team";
+      $("tsResult").textContent = "TOSS IN PROGRESS…"; $("tsChoice").textContent = ""; $("tsXi").hidden = true;
+    }
+    if(info && !tossUi.landedAt){
+      tossUi.landedAt = Date.now();
+      $("tsCoin").className = "ts-coin landed";
+      clearTimeout(tossUi.revealTimer);
+      tossUi.revealTimer = setTimeout(function(){
+        var aWon = sameTeam(info.winner, m.teamA), winnerName = aWon ? m.teamA : sameTeam(info.winner, m.teamB) ? m.teamB : info.winner;
+        var battingFirst = (info.bat === aWon || (!aWon && !sameTeam(info.winner, m.teamB))) ? winnerName : (aWon ? m.teamB : m.teamA);
+        $("tsTeamA").className = "ts-team " + (aWon ? "won" : "lost"); $("tsTeamB").className = "ts-team " + (aWon ? "lost" : "won");
+        $("tsResult").textContent = winnerName + " WON THE TOSS";
+        $("tsChoice").textContent = "and chose to " + (info.bat ? "bat" : "bowl") + " first · " + battingFirst + " bat first";
+        var xi = "";
+        if(m.squads){
+          Object.keys(m.squads).forEach(function(t){
+            var names = (m.squads[t] || []).slice(0, 11).map(function(pl){ return esc(pl.name); });
+            if(names.length) xi += '<div><b>' + esc(t) + (m._xi ? ' · PLAYING XI' : ' · SQUAD') + '</b>' + names.join(" · ") + '</div>';
+          });
+        }
+        if(xi){ $("tsXi").innerHTML = xi; $("tsXi").hidden = false; }
+        el.className = "toss-screen revealed";
+      }, 2400);
+    }
+  }
+
+  // ---- rain delay: falling rain over the whole screen with a "play stopped" label ----
+  var rainUi = {on: false, raf: 0, drops: [], previewUntil: 0};
+  function rainState(m){
+    if(Date.now() < rainUi.previewUntil) return {title: "RAIN DELAY", sub: "Play has been stopped — waiting for the rain to ease", icon: "☔"};
+    if(!m || m.isDemo || m.finished) return null;
+    var st = String(m._state || ""), sub = String(m.sub || "");
+    if(!/rain|delay|wet|weather|bad light|suspend|drizzle/i.test(st)) return null;
+    var rain = /rain|wet|drizzle|shower/i.test(st + " " + sub);
+    return {title: rain ? "RAIN DELAY" : /bad light/i.test(st + " " + sub) ? "BAD LIGHT" : "PLAY DELAYED",
+            sub: sub && !/^(rain|delay|weather)$/i.test(sub) ? sub : "Play has been stopped", icon: rain ? "☔" : /bad light/i.test(st + " " + sub) ? "🌥" : "⏸"};
+  }
+  function drawRain(){
+    var c = $("rainCanvas"); if(!c || !rainUi.on) { rainUi.raf = 0; return; }
+    var ctx = c.getContext("2d"), W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = "rgba(190,220,255,0.55)"; ctx.lineWidth = 1.3; ctx.beginPath();
+    rainUi.drops.forEach(function(d){
+      ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - d.l * 0.22, d.y + d.l);
+      d.y += d.v; d.x -= d.v * 0.22;
+      if(d.y > H){ d.y = -d.l; d.x = Math.random() * (W + 120); }
+      if(d.x < -20){ d.x = W + Math.random() * 60; }
+    });
+    ctx.stroke();
+    rainUi.raf = requestAnimationFrame(drawRain);
+  }
+  function setRain(on, st, m){
+    var el = $("rainFx"); if(!el || SCORER_MODE) return;
+    if(on){
+      if(st){
+        $("rpTitle").textContent = st.title; $("rpSub").textContent = st.sub; $("rpIcon").textContent = st.icon;
+        $("rpScore").textContent = (m && m.score && m.battingNow && !(Date.now() < rainUi.previewUntil && !m._state)) ? (teamCode(m.battingNow) + " " + m.score.runs + "/" + m.score.wkts + " (" + m.score.overs + ")") : "";
+      }
+      if(!rainUi.on){
+        rainUi.on = true; el.hidden = false;
+        var c = $("rainCanvas"); c.width = window.innerWidth; c.height = window.innerHeight;
+        var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches, n = reduced ? 70 : 170;
+        rainUi.drops = []; for(var i = 0; i < n; i++) rainUi.drops.push({x: Math.random() * (c.width + 120), y: Math.random() * c.height, l: 12 + Math.random() * 18, v: (reduced ? 6 : 13) + Math.random() * 9});
+        if(!rainUi.raf) rainUi.raf = requestAnimationFrame(drawRain);
+      }
+    } else if(rainUi.on){
+      rainUi.on = false; el.hidden = true;
+      if(rainUi.raf){ cancelAnimationFrame(rainUi.raf); rainUi.raf = 0; }
+    }
+  }
+  function updateRainFx(m){
+    if(!rainUi) return;                                              // the first draw happens before this is set up
+    var st = rainState(m);
+    setRain(!!st && !prematchVisible(), st, m);
+  }
+  window.addEventListener("resize", function(){ var c = $("rainCanvas"); if(c && rainUi.on){ c.width = window.innerWidth; c.height = window.innerHeight; } });
+  setInterval(function(){ if(Date.now() < rainUi.previewUntil || rainUi.on) updateRainFx(findActiveMatch()); if(tossPreviewUntil || (tossUi.id && Date.now() > tossPreviewUntil)) updateTossScreen(findActiveMatch()); }, 1000);
+
+  // ---- a small badge for lunch / tea / drinks / innings break / stumps ----
+  function updateBreakBadge(m){
+    var el = $("bcBreakBadge"); if(!el) return;
+    var st = m && !m.isDemo && !m.finished ? String(m._state || "") : "", txt = "";
+    if(/lunch/i.test(st)) txt = "🍽 LUNCH";
+    else if(/tea/i.test(st)) txt = "☕ TEA";
+    else if(/dinner/i.test(st)) txt = "🍽 DINNER";
+    else if(/drink/i.test(st)) txt = "💧 DRINKS";
+    else if(/innings break/i.test(st)) txt = "⏸ INNINGS BREAK";
+    else if(/stumps/i.test(st)) txt = "🌙 STUMPS";
+    el.hidden = !txt;
+    if(txt) $("bcBreakText").textContent = txt;
+  }
+
+  // ---- batters: progress to the next milestone; bowler: this over, ball by ball ----
+  function renderPlayerExtras(m){
+    [1, 2].forEach(function(i){
+      var b = (m.batters || [])[i - 1], bar = $("bcMileB" + i), txt = $("bcMileT" + i);
+      if(!bar || !txt) return;
+      var ps = b && b.name && b.name !== "—" ? parseBatStat(b.stat) : null, r = ps ? (+ps.runs || 0) : 0, balls = ps ? (+ps.balls || 0) : 0;
+      if(!ps || (r === 0 && balls === 0)){ bar.style.width = "0"; txt.textContent = ""; return; }
+      var next = [50, 100, 150, 200, 250, 300, 350, 400].filter(function(t){ return t > r; })[0] || r + 50;
+      bar.style.width = "calc((100% - 4px) * " + Math.min(r / next, 1).toFixed(3) + ")";
+      txt.textContent = (next - r) + " TO " + (next === 50 ? "FIFTY" : next === 100 ? "HUNDRED" : next);
+    });
+    var holder = $("bcBowlOver");
+    if(holder){
+      renderBallGroup(holder, m.bowler && m.bowler.name && m.bowler.name !== "—" ? m.thisOver : [], true);
+      if(!holder.children.length) holder.textContent = "—";
+    }
+  }
 
   /* ---------------- subscriber shout-outs: "🔔 NEW SUBSCRIBER — name 🎉" ---------------- */
   var SUB_SHOW_MS = 7000;
@@ -6522,6 +6763,14 @@
     $("pmHideBtn").addEventListener("click", hidePrematch);
     $("chartNowBtn").addEventListener("click", function(){ closeDrawer(); if(!showBreak("chart")) showToast(BREAK_HINT.chart); });
     $("resultNowBtn").addEventListener("click", function(){ closeDrawer(); if(!showBreak("result")) showToast(BREAK_HINT.result); });
+    $("previewTossBtn").addEventListener("click", function(){
+      closeDrawer(); tossPreviewUntil = Date.now() + 16000; tossUi.id = null; var am = findActiveMatch(); if(am) tossDismissed[am.id] = false; updateTossScreen(am);
+      setTimeout(function(){ tossPreviewUntil = 0; updateTossScreen(findActiveMatch()); }, 16200);
+    });
+    $("previewRainBtn").addEventListener("click", function(){
+      closeDrawer(); rainUi.previewUntil = Date.now() + 14000; updateRainFx(findActiveMatch());
+      setTimeout(function(){ rainUi.previewUntil = 0; updateRainFx(findActiveMatch()); }, 14200);
+    });
     $("previewFiftyBtn").addEventListener("click", function(){
       closeDrawer();
       var m = findActiveMatch(), b = m && (m.batters || [])[0];
