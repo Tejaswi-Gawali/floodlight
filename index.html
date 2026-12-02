@@ -1385,6 +1385,20 @@
   .pover .bcast-ball{min-width:22px;height:22px;padding:0 2px;font-size:15px;border-radius:5px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5);}
   .pover .oh-balls{gap:4px;}
 
+  /* ---------- reconnecting badge: small and calm, bottom left above the ticker ---------- */
+  .reconnect{
+    position:fixed;left:16px;bottom:62px;z-index:66;pointer-events:none;display:flex;align-items:center;gap:10px;
+    padding:6px 16px 6px 12px;border-radius:30px;background:rgba(12,20,40,0.88);border:1.5px solid rgba(255,196,80,0.75);
+    color:#ffe0a0;font-family:"Work Sans",sans-serif;font-size:14px;font-weight:600;letter-spacing:.02em;box-shadow:0 6px 18px rgba(0,0,0,.45);
+  }
+  .reconnect[hidden]{display:none;}
+  .reconnect.ok{border-color:rgba(110,230,160,.8);color:#c8ffe0;}
+  .rc-spin{display:inline-block;font-size:18px;animation:rc-turn 1.2s linear infinite;}
+  .reconnect.ok .rc-spin{animation:none;}
+  @keyframes rc-turn{to{transform:rotate(360deg);}}
+  @media (prefers-reduced-motion: reduce){ .rc-spin{animation:none;} }
+  body.scorer-mode .reconnect{display:none !important;}
+
   /* ---------- subscriber shout-out ---------- */
   .sub-alert-wrap{
     position:fixed;left:50%;bottom:66px;transform:translateX(-50%);z-index:70;pointer-events:none;
@@ -2232,6 +2246,7 @@
 </div>
 <div class="poll-box" id="pollBox" hidden></div>
 <div class="prematch" id="prematch" hidden></div>
+<div class="reconnect" id="reconnectBadge" hidden aria-live="polite"><span class="rc-spin">⟳</span><span id="reconnectText">Reconnecting to live data…</span></div>
 <div class="toss-screen" id="tossScreen" hidden>
   <div class="ts-kicker">THE TOSS</div>
   <div class="ts-title" id="tsTitle"></div>
@@ -5160,9 +5175,10 @@
   async function cbDiscoverTick(){
     clearTimeout(cbListTimer);
     if(!cbKeys.length || SCORER_MODE) return;
+    var listFailed = false;
     try { await cbRefreshLiveList(); }
-    catch(err){ cbStatus = "Couldn't reach Cricbuzz (" + err.message + ")"; renderCbNote(); }
-    cbListTimer = setTimeout(cbDiscoverTick, cbRequestsLeft() > 0 ? CB_LIST_EVERY_MS : cbSoonestRetryMs());
+    catch(err){ cbStatus = "Couldn't reach Cricbuzz (" + err.message + ")"; renderCbNote(); listFailed = cbIsNetworkError(err); }
+    cbListTimer = setTimeout(cbDiscoverTick, cbRequestsLeft() <= 0 ? cbSoonestRetryMs() : listFailed ? 20000 : CB_LIST_EVERY_MS);
   }
 
   // Cricbuzz over strings look like "0 1 4 W Wd N4 L1 B2"
@@ -5369,10 +5385,33 @@
   }
 
   var cbStaleRun = {}, cbRetryFast = false;
+  // ---- auto-reconnect: when the feed can't be reached, retry quietly with growing waits and say so on screen ----
+  var cbFailRun = 0, cbWasDown = false, cbBackTimer = null, CB_BACKOFF_MS = [3000, 5000, 8000, 12000, 20000];
+  function cbBackoffMs(){ return CB_BACKOFF_MS[Math.min(Math.max(cbFailRun, 1) - 1, CB_BACKOFF_MS.length - 1)]; }
+  function cbIsNetworkError(err){
+    return !/no Cricbuzz requests left|no key/i.test(String((err && err.message) || ""));    // running out of requests is not a connection problem
+  }
+  function renderReconnect(){
+    var el = $("reconnectBadge"); if(!el || SCORER_MODE) return;
+    var down = cbKeys.length && cbFailRun >= 2;
+    if(down){
+      clearTimeout(cbBackTimer);
+      el.className = "reconnect"; el.hidden = false; cbWasDown = true;
+      $("reconnectText").textContent = "Reconnecting to live data…";
+    } else if(cbWasDown && cbFailRun === 0){
+      cbWasDown = false;
+      el.className = "reconnect ok"; el.hidden = false; $("reconnectText").textContent = "Live data is back";
+      $("reconnectBadge").querySelector(".rc-spin").textContent = "✓";
+      clearTimeout(cbBackTimer);
+      cbBackTimer = setTimeout(function(){ el.hidden = true; $("reconnectBadge").querySelector(".rc-spin").textContent = "⟳"; }, 3500);
+    }
+  }
+  window.addEventListener("online", function(){ if(cbKeys.length && cbFailRun) cbKickNow(); });
   async function cbTick(){
     clearTimeout(cbTimer);
     cbPlayState = "";
     cbRetryFast = false;
+    var tickFailed = false;
     try{
       var m = activeSport === "cricket" ? findActiveMatch() : null;
       if(cbKeys.length && m && !m.isDemo && !m.finished && m.cricapiId){
@@ -5446,7 +5485,10 @@
       }
     } catch(err){
       cbStatus = "Couldn't reach Cricbuzz (" + err.message + ")";
+      if(cbIsNetworkError(err)){ tickFailed = true; cbFailRun++; }
     }
+    if(!tickFailed) cbFailRun = 0;
+    renderReconnect();
     renderCbNote();
     // with no Cricbuzz requests left, check back less often
     var cbLeft = cbRequestsLeft();
@@ -5455,7 +5497,7 @@
     var idle = !am || am.isDemo || am.finished || (typeof prematchVisible === "function" && prematchVisible());
     // stumps / lunch / tea / rain: nothing changes for a while, so look less often
     var breakMs = /stumps/i.test(cbPlayState) ? CB_STUMPS_POLL_MS : CB_BREAK_RE.test(cbPlayState) ? CB_BREAK_POLL_MS : 0;
-    cbTimer = setTimeout(cbTick, cbLeft <= 0 ? cbSoonestRetryMs() : cbRetryFast ? 3000 : breakMs || (idle || cbLeft < CB_LOW_LEFT ? CB_SLOW_POLL_MS : CB_POLL_MS));
+    cbTimer = setTimeout(cbTick, cbLeft <= 0 ? cbSoonestRetryMs() : tickFailed ? cbBackoffMs() : cbRetryFast ? 3000 : breakMs || (idle || cbLeft < CB_LOW_LEFT ? CB_SLOW_POLL_MS : CB_POLL_MS));
   }
 
   // switched to another match: fetch its players now instead of waiting for the next 30-second tick
@@ -5474,6 +5516,7 @@
 
   function startCricbuzz(raw, fresh){
     cbKeys = parseKeys(raw);
+    cbFailRun = 0;
     // pressing Save (e.g. right after buying a plan) forgets what each key had left and checks them all again
     if(fresh){ cbQuota = {}; cbSaveQuota(); }
     renderCbNote();
