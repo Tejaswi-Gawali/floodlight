@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auction Live</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Teko:wght@400;500;600;700&family=Work+Sans:wght@400;500;600;700&display=swap">
+<style>
+  :root{ --u:min(1vw,1.7778vh); --gold:#ffd54a; --ink:#06101f; }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;background:var(--ink);color:#fff;font-family:"Work Sans",system-ui,sans-serif;}
+  button{font-family:inherit;cursor:pointer;}
+  [hidden]{display:none !important;}
+
+  /* ================= STAGE (for OBS) ================= */
+  body.stage{overflow:hidden;}
+  .stage-root{position:relative;width:100vw;height:100vh;overflow:hidden;
+    background:radial-gradient(ellipse at 30% 20%,#14305f 0%,#08142b 55%,#050b18 100%);}
+  .stage-root::before{content:"";position:absolute;inset:0;pointer-events:none;
+    background:repeating-linear-gradient(115deg,rgba(255,255,255,0.025) 0 calc(var(--u)*0.25),transparent calc(var(--u)*0.25) calc(var(--u)*3));}
+  .topbar{position:absolute;left:calc(var(--u)*2);right:calc(var(--u)*2);top:calc(var(--u)*1.2);height:calc(var(--u)*5.2);display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*2);}
+  .brand{font-family:Teko,sans-serif;font-weight:700;font-size:calc(var(--u)*4.4);letter-spacing:.06em;line-height:1;}
+  .brand b{color:var(--gold);}
+  .brand small{display:inline-block;margin-left:calc(var(--u)*1.2);padding:calc(var(--u)*.2) calc(var(--u)*.9);border-radius:calc(var(--u)*.4);background:#e5333b;font-size:calc(var(--u)*1.9);letter-spacing:.12em;vertical-align:middle;animation:livep 1.6s ease-in-out infinite;}
+  @keyframes livep{50%{opacity:.55;}}
+  .counters{display:flex;gap:calc(var(--u)*1.6);font-family:Teko,sans-serif;font-size:calc(var(--u)*2.6);letter-spacing:.06em;}
+  .counters span{padding:0 calc(var(--u)*1.2);border-radius:calc(var(--u)*.5);background:rgba(255,255,255,0.08);}
+  .counters b{color:var(--gold);margin-left:calc(var(--u)*.5);}
+  .main{position:absolute;left:calc(var(--u)*2);right:calc(var(--u)*2);top:calc(var(--u)*7.4);bottom:calc(var(--u)*8.6);display:grid;grid-template-columns:1.55fr 1fr;gap:calc(var(--u)*1.6);}
+  .panel{border-radius:calc(var(--u)*1.4);background:linear-gradient(160deg,rgba(255,255,255,0.09),rgba(255,255,255,0.03));border:1px solid rgba(255,255,255,0.14);box-shadow:0 calc(var(--u)*1) calc(var(--u)*3) rgba(0,0,0,.4);overflow:hidden;}
+  .ptitle{font-family:Teko,sans-serif;font-size:calc(var(--u)*2.3);letter-spacing:.14em;color:var(--gold);padding:calc(var(--u)*.7) calc(var(--u)*1.6) 0;}
+
+  /* the lot */
+  .lot{height:100%;display:flex;flex-direction:column;padding:calc(var(--u)*1.2) calc(var(--u)*1.8);gap:calc(var(--u)*.9);}
+  .lot-top{display:flex;align-items:center;gap:calc(var(--u)*1.6);flex:0 0 auto;}
+  .avatar{flex:0 0 auto;width:calc(var(--u)*8);height:calc(var(--u)*8);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:Teko,sans-serif;font-weight:700;font-size:calc(var(--u)*4);
+    background:radial-gradient(circle at 35% 30%,var(--c2,#4b6aa8),var(--c1,#1d2f5e));border:calc(var(--u)*.35) solid var(--gold);box-shadow:0 0 calc(var(--u)*2.4) rgba(255,213,74,.35);}
+  .lot-info{min-width:0;flex:1;}
+  .lot-set{font-family:Teko,sans-serif;font-size:calc(var(--u)*1.9);letter-spacing:.16em;color:#9fc3ff;}
+  .lot-name{font-family:Teko,sans-serif;font-weight:700;font-size:calc(var(--u)*4.6);line-height:.95;text-transform:uppercase;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .lot-meta{display:flex;align-items:center;gap:calc(var(--u)*1);font-size:calc(var(--u)*1.9);color:#cfe0ff;margin-top:calc(var(--u)*.4);}
+  .flag{height:calc(var(--u)*2.1);width:calc(var(--u)*3.2);object-fit:cover;border-radius:calc(var(--u)*.3);box-shadow:0 0 0 1px rgba(255,255,255,.4);}
+  .rolechip{padding:0 calc(var(--u)*1);border-radius:calc(var(--u)*.5);background:rgba(255,255,255,.14);font-weight:600;}
+  .base{flex:0 0 auto;text-align:right;font-family:Teko,sans-serif;}
+  .base span{display:block;font-size:calc(var(--u)*1.6);letter-spacing:.14em;color:#9fc3ff;}
+  .base b{font-size:calc(var(--u)*3.3);color:#fff;white-space:nowrap;}
+  .bidbox{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:calc(var(--u)*1.2);
+    background:linear-gradient(120deg,var(--c1,#16336b),var(--c2,#0c1d40));box-shadow:inset 0 0 calc(var(--u)*5) rgba(0,0,0,.35);transition:background .5s;text-align:center;padding:calc(var(--u)*.8);}
+  .bid-label{font-family:Teko,sans-serif;font-size:calc(var(--u)*2.1);letter-spacing:.28em;color:rgba(255,255,255,.85);}
+  .bid-amt{font-family:Teko,sans-serif;font-weight:700;font-size:calc(var(--u)*11);line-height:.95;color:#fff;text-shadow:0 calc(var(--u)*.5) 0 rgba(0,0,0,.4);}
+  .bid-amt.pulse{animation:pulse .6s ease-out;}
+  @keyframes pulse{0%{transform:scale(1.18);color:var(--gold);}100%{transform:none;}}
+  .bid-team{display:flex;align-items:center;gap:calc(var(--u)*1.2);font-family:Teko,sans-serif;font-size:calc(var(--u)*3.2);letter-spacing:.06em;text-transform:uppercase;}
+  .crest{display:inline-flex;align-items:center;justify-content:center;width:calc(var(--u)*4);height:calc(var(--u)*4);border-radius:50%;font-family:Teko,sans-serif;font-weight:700;font-size:calc(var(--u)*2.2);
+    background:radial-gradient(circle at 35% 30%,var(--c2),var(--c1));border:calc(var(--u)*.25) solid rgba(255,255,255,.85);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7);}
+  .hist{display:flex;gap:calc(var(--u)*.8);flex-wrap:nowrap;overflow:hidden;flex:0 0 auto;min-height:calc(var(--u)*2.8);font-family:Teko,sans-serif;font-size:calc(var(--u)*1.8);justify-content:flex-end;color:#cfe0ff;}
+  .hist span{padding:0 calc(var(--u)*1);border-radius:calc(var(--u)*.5);background:rgba(255,255,255,.1);white-space:nowrap;}
+  .hist span:last-child{background:var(--gold);color:#241a00;}
+  .waiting{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:calc(var(--u)*1.4);font-family:Teko,sans-serif;}
+  .waiting .big{font-size:calc(var(--u)*9);font-weight:700;letter-spacing:.06em;line-height:1;}
+  .waiting .small{font-size:calc(var(--u)*3);letter-spacing:.1em;color:#9fc3ff;}
+
+  /* purses */
+  .teams{display:grid;grid-template-rows:repeat(10,minmax(0,1fr));height:calc(100% - var(--u)*4);padding:calc(var(--u)*.5) calc(var(--u)*1) calc(var(--u)*1);gap:calc(var(--u)*.35);}
+  .trow{display:grid;grid-template-columns:calc(var(--u)*3.6) 1fr auto auto;min-height:0;align-items:center;gap:calc(var(--u)*1);padding:0 calc(var(--u)*1.2);border-radius:calc(var(--u)*.8);background:rgba(255,255,255,.05);border-left:calc(var(--u)*.5) solid var(--c1);transition:background .4s, transform .4s;font-family:Teko,sans-serif;}
+  .trow .crest{width:calc(var(--u)*2.8);height:calc(var(--u)*2.8);font-size:calc(var(--u)*1.25);}
+  .trow .tn{font-size:calc(var(--u)*2.1);letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .trow .pu{font-size:calc(var(--u)*2.4);font-weight:700;color:var(--gold);text-align:right;}
+  .trow .sl{font-size:calc(var(--u)*1.6);color:#cfe0ff;text-align:right;min-width:calc(var(--u)*7.6);white-space:nowrap;}
+  .trow.lead{background:linear-gradient(90deg,var(--c1),var(--c2));transform:scale(1.03);box-shadow:0 0 calc(var(--u)*2) rgba(255,255,255,.25);}
+  .trow.lead .pu{color:#fff;}
+
+  .recent{position:absolute;left:calc(var(--u)*2);right:calc(var(--u)*2);bottom:calc(var(--u)*3.4);height:calc(var(--u)*4.6);display:flex;align-items:center;gap:calc(var(--u)*1.2);overflow:hidden;font-family:Teko,sans-serif;}
+  .recent .rl{flex:0 0 auto;font-size:calc(var(--u)*2.2);letter-spacing:.16em;color:var(--gold);}
+  .rc{flex:0 0 auto;display:flex;align-items:center;gap:calc(var(--u)*.8);padding:0 calc(var(--u)*1.2) 0 calc(var(--u)*.6);height:calc(var(--u)*3.8);border-radius:calc(var(--u)*2);background:rgba(255,255,255,.1);border-left:calc(var(--u)*.5) solid var(--c1);font-size:calc(var(--u)*2.2);white-space:nowrap;}
+  .rc b{color:var(--gold);}
+  .notice{position:absolute;left:0;right:0;bottom:0;height:calc(var(--u)*2.8);display:flex;align-items:center;background:rgba(0,0,0,.6);overflow:hidden;white-space:nowrap;font-size:calc(var(--u)*1.35);letter-spacing:.08em;color:rgba(255,255,255,.7);}
+  .notice span{display:inline-block;padding-left:100%;animation:marq 38s linear infinite;}
+  @keyframes marq{to{transform:translateX(-100%);}}
+  .wm{position:absolute;right:calc(var(--u)*2.4);bottom:calc(var(--u)*3.2);font-family:Teko,sans-serif;font-size:calc(var(--u)*1.8);letter-spacing:.2em;color:rgba(255,255,255,.28);pointer-events:none;}
+
+  /* info pages */
+  .page{height:100%;padding:calc(var(--u)*1.2) calc(var(--u)*2);}
+  .page h2{margin:0 0 calc(var(--u)*1);font-family:Teko,sans-serif;font-size:calc(var(--u)*4);letter-spacing:.1em;color:var(--gold);}
+  .rows{display:grid;gap:calc(var(--u)*.45);}
+  .row{display:grid;grid-template-columns:calc(var(--u)*4) 1fr auto auto;align-items:center;gap:calc(var(--u)*1.4);padding:calc(var(--u)*.35) calc(var(--u)*1.4);border-radius:calc(var(--u)*.7);background:rgba(255,255,255,.06);border-left:calc(var(--u)*.5) solid var(--c1,#888);font-family:Teko,sans-serif;font-size:calc(var(--u)*2.6);}
+  .row .no{color:#9fc3ff;}
+  .row .pr{color:var(--gold);font-weight:700;font-size:calc(var(--u)*3);}
+  .row .tm{color:#cfe0ff;letter-spacing:.06em;}
+  .cols2{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*1.4);}
+  .squads{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:1fr 1fr;gap:calc(var(--u)*1);height:calc(100% - var(--u)*5);}
+  .sq{border-radius:calc(var(--u)*.9);background:rgba(255,255,255,.06);overflow:hidden;font-family:Teko,sans-serif;display:flex;flex-direction:column;}
+  .sq .sh{padding:calc(var(--u)*.4) calc(var(--u)*1);background:linear-gradient(90deg,var(--c1),var(--c2));font-size:calc(var(--u)*2.3);letter-spacing:.06em;display:flex;justify-content:space-between;}
+  .sq ul{list-style:none;margin:0;padding:calc(var(--u)*.5) calc(var(--u)*1);font-size:calc(var(--u)*1.7);line-height:1.25;overflow:hidden;}
+  .sq li{display:flex;justify-content:space-between;gap:calc(var(--u)*.6);white-space:nowrap;}
+  .sq li b{color:var(--gold);font-weight:600;}
+  .sq .none{color:rgba(255,255,255,.4);}
+
+  /* SOLD / UNSOLD */
+  .sale{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*1.2);text-align:center;font-family:Teko,sans-serif;animation:salein .5s cubic-bezier(.2,1.2,.3,1) both;}
+  .sale::before{content:"";position:absolute;inset:0;background:linear-gradient(120deg,var(--c1),var(--c2));opacity:.96;}
+  .sale > *{position:relative;}
+  @keyframes salein{from{opacity:0;transform:scale(1.15);}to{opacity:1;transform:none;}}
+  .sale.out{animation:saleout .5s ease-in forwards;}
+  @keyframes saleout{to{opacity:0;transform:scale(.96);}}
+  .sale .sw{font-size:calc(var(--u)*16);font-weight:700;letter-spacing:.12em;line-height:.9;text-shadow:0 calc(var(--u)*.8) 0 rgba(0,0,0,.35);animation:hammer .9s ease-out both;}
+  @keyframes hammer{0%{transform:scale(2.4) rotate(-6deg);opacity:0;}60%{transform:scale(.94);opacity:1;}100%{transform:none;}}
+  .sale .sn{font-size:calc(var(--u)*6.4);font-weight:700;text-transform:uppercase;letter-spacing:.05em;line-height:1;}
+  .sale .st{display:flex;align-items:center;gap:calc(var(--u)*1.6);font-size:calc(var(--u)*4.2);letter-spacing:.08em;text-transform:uppercase;}
+  .sale .st .crest{width:calc(var(--u)*6);height:calc(var(--u)*6);font-size:calc(var(--u)*2.4);}
+  .sale .sp{font-size:calc(var(--u)*11);font-weight:700;color:var(--gold);line-height:1;text-shadow:0 calc(var(--u)*.6) 0 rgba(0,0,0,.4);}
+  .sale .sb{font-size:calc(var(--u)*2.6);letter-spacing:.12em;color:rgba(255,255,255,.85);}
+  .sale.unsold::before{background:linear-gradient(120deg,#39424f,#1a2029);}
+  .sale.unsold .sw{color:#c5cbd6;}
+  .conf{position:absolute;top:-5%;width:calc(var(--u)*.9);height:calc(var(--u)*1.7);border-radius:2px;animation:confall linear forwards;z-index:21;}
+  @keyframes confall{to{transform:translateY(115vh) rotate(720deg);}}
+
+  /* ================= DESK (operator) ================= */
+  body.desk{background:#0b1426;min-height:100%;}
+  .desk-root{max-width:1180px;margin:0 auto;padding:14px 14px 80px;}
+  .dh{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px;}
+  .dh h1{margin:0;font-family:Teko,sans-serif;font-size:34px;letter-spacing:.08em;}
+  .dh h1 b{color:var(--gold);}
+  .links a{color:#9fc3ff;margin-left:12px;font-size:14px;}
+  .card{background:#101c36;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px 14px;margin-bottom:12px;}
+  .card h2{margin:0 0 8px;font-family:Teko,sans-serif;font-size:22px;letter-spacing:.1em;color:var(--gold);}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  @media(max-width:860px){.grid2{grid-template-columns:1fr;}}
+  label{display:block;font-size:12px;color:#9fb3d6;margin:6px 0 3px;}
+  input[type=text],input[type=number],select,textarea{width:100%;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#0a1224;color:#fff;font-size:15px;font-family:inherit;}
+  textarea{min-height:110px;font-family:ui-monospace,Consolas,monospace;font-size:13px;}
+  .row2{display:grid;grid-template-columns:2fr 1.2fr 1.2fr 1fr;gap:8px;}
+  @media(max-width:700px){.row2{grid-template-columns:1fr 1fr;}}
+  .btn{padding:9px 14px;border-radius:9px;border:0;font-weight:700;font-size:15px;background:#2b4a8c;color:#fff;}
+  .btn.go{background:#1f9d57;} .btn.stop{background:#c8323a;} .btn.dim{background:#33415f;} .btn.gold{background:var(--gold);color:#241a00;}
+  .btn:disabled{opacity:.4;cursor:not-allowed;}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+  .teamgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px;}
+  @media(max-width:700px){.teamgrid{grid-template-columns:repeat(2,1fr);}}
+  .tb{border:0;border-radius:10px;padding:10px 6px;color:#fff;font-weight:700;text-align:left;background:linear-gradient(120deg,var(--c1),var(--c2));position:relative;min-height:62px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.18);}
+  .tb small{display:block;font-weight:500;opacity:.9;font-size:12px;}
+  .tb kbd{position:absolute;right:6px;top:4px;background:rgba(0,0,0,.4);border-radius:4px;padding:0 5px;font-size:12px;}
+  .tb.lead{box-shadow:0 0 0 3px var(--gold);}
+  .tb.poor{opacity:.45;}
+  .now{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;}
+  .now b{font-family:Teko,sans-serif;font-size:34px;letter-spacing:.03em;}
+  .now .amt{color:var(--gold);}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:13px;}
+  .chips span{background:rgba(255,255,255,.1);padding:2px 8px;border-radius:12px;}
+  .muted{color:#8da2c8;font-size:13px;}
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1b2a4d;border:1px solid var(--gold);color:#fff;padding:10px 18px;border-radius:10px;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.5);}
+  .log{max-height:220px;overflow:auto;font-size:13px;}
+  .log div{padding:3px 0;border-bottom:1px solid rgba(255,255,255,.07);display:flex;justify-content:space-between;gap:8px;}
+  kbd{font-family:ui-monospace,Consolas,monospace;}
+  @media (prefers-reduced-motion: reduce){ .bid-amt.pulse,.sale,.sale .sw,.brand small{animation:none;} .notice span{animation:none;padding-left:0;} }
+</style>
+</head>
+<body class="stage">
+<div id="app"></div>
+<script>
+(function(){
+"use strict";
+var KEY = "floodlight_auction_v1";
+var Q = new URLSearchParams(location.search);
+var VIEW = Q.get("view") === "desk" ? "desk" : "stage";
+var CHANNEL = (Q.get("channel") || "").trim();
+document.body.className = VIEW;
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+
+var DEFAULT_TEAMS = [
+  {id:"CSK", nick:"Chennai", name:"Chennai Super Kings",    c1:"#e3a400", c2:"#0b3d91"},
+  {id:"MI", nick:"Mumbai", name:"Mumbai Indians",         c1:"#0a4da2", c2:"#2aa1e0"},
+  {id:"RCB", nick:"Bengaluru", name:"Royal Challengers",      c1:"#b3121a", c2:"#1a1a1a"},
+  {id:"KKR", nick:"Kolkata", name:"Kolkata Knight Riders",  c1:"#3a225d", c2:"#b8962e"},
+  {id:"SRH", nick:"Hyderabad", name:"Sunrisers Hyderabad",    c1:"#e8590c", c2:"#222222"},
+  {id:"DC", nick:"Delhi",  name:"Delhi Capitals",         c1:"#0b5fb0", c2:"#d6202e"},
+  {id:"PBKS", nick:"Punjab",name:"Punjab Kings",           c1:"#c8202e", c2:"#8c8f94"},
+  {id:"RR", nick:"Rajasthan",  name:"Rajasthan Royals",       c1:"#d81b7a", c2:"#2a4aa8"},
+  {id:"GT", nick:"Gujarat",  name:"Gujarat Titans",         c1:"#16264f", c2:"#a98a4a"},
+  {id:"LSG", nick:"Lucknow", name:"Lucknow Super Giants",   c1:"#00a3b4", c2:"#e8590c"}
+];
+var FLAGS = {"india":"in","australia":"au","england":"gb-eng","south africa":"za","new zealand":"nz","sri lanka":"lk","afghanistan":"af","bangladesh":"bd","pakistan":"pk","zimbabwe":"zw","ireland":"ie","nepal":"np","usa":"us","united states":"us","uae":"ae","netherlands":"nl","namibia":"na","scotland":"gb-sct","canada":"ca","oman":"om"};
+function flagUrl(country){ var c = FLAGS[String(country || "").trim().toLowerCase()]; return c ? "https://flagcdn.com/w80/" + c + ".png" : ""; }
+
+function blankState(){
+  return {v: 1, rev: 0, teams: DEFAULT_TEAMS.map(function(t){ return {id:t.id, name:t.name, c1:t.c1, c2:t.c2, purse:0, players:0, overseas:0, maxPlayers:25, maxOverseas:8}; }),
+          pool: [], lot: null, sold: [], unsold: [], page: "live", auto: true, sound: false, ladder: "100:10,200:20,500:25,99999:50"};
+}
+function load(){ try { var r = localStorage.getItem(KEY); if(r){ var s = JSON.parse(r); if(s && s.v === 1) return s; } } catch(e){} return blankState(); }
+function save(s){ s.rev = (s.rev || 0) + 1; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch(e){} }
+
+// money is kept in lakh (L): 100 L = 1 Cr
+function fmt(L){ L = +L || 0; return L >= 100 ? "₹" + (L / 100).toFixed(2) + " Cr" : "₹" + Math.round(L) + " L"; }
+function fmtCr(L){ return "₹" + ((+L || 0) / 100).toFixed(2) + " Cr"; }
+function teamOf(S, id){ return S.teams.filter(function(t){ return t.id === id; })[0] || null; }
+function initials(n){ var w = String(n || "?").trim().split(/\s+/); return ((w[0] || "?")[0] + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase(); }
+function incFor(S, bid){
+  var pairs = String(S.ladder || "").split(",").map(function(p){ var a = p.split(":"); return [+a[0], +a[1]]; }).filter(function(a){ return a[0] > 0 && a[1] > 0; }).sort(function(a, b){ return a[0] - b[0]; });
+  for(var i = 0; i < pairs.length; i++) if(bid < pairs[i][0]) return pairs[i][1];
+  return pairs.length ? pairs[pairs.length - 1][1] : 10;
+}
+function nickOf(t){ var d = DEFAULT_TEAMS.filter(function(x){ return x.id === t.id; })[0]; return (d && d.nick) || t.id; }
+function crestHTML(t){ return '<span class="crest" style="--c1:' + t.c1 + ';--c2:' + t.c2 + '">' + esc(t.id) + '</span>'; }
+function isForeign(country){ var c = String(country || "").trim().toLowerCase(); return !!c && c !== "india" && c !== "indian"; }
+
+/* ============================ desk actions (all start from the saved state) ============================ */
+function toast(msg){
+  var el = document.createElement("div"); el.className = "toast"; el.textContent = msg; document.body.appendChild(el);
+  setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 2600);
+}
+function parseBase(txt){
+  var m = String(txt || "").replace(/[₹,]/g, "").trim().match(/^([0-9.]+) *(cr|crore|l|lakh|lac)?/i);
+  if(!m) return 0;
+  var n = parseFloat(m[1]); if(isNaN(n)) return 0;
+  return Math.round((/^c/i.test(m[2] || "") ? n * 100 : n) * 100) / 100;
+}
+function putOnBlock(f){
+  var S = load(), name = String(f.name || "").trim();
+  if(!name){ toast("Type or pick a player first"); return; }
+  if(S.lot && S.lot.status === "block" && S.lot.team && !confirm("Bids are running for " + S.lot.name + ". Replace this lot?")) return;
+  var hit = S.pool.filter(function(p){ return p.name.toLowerCase() === name.toLowerCase(); })[0];
+  var base = f.base > 0 ? f.base : (hit ? hit.base : 20);
+  S.lot = {pid: hit ? hit.pid : "adhoc" + Date.now(), name: hit ? hit.name : name, role: f.role || (hit && hit.role) || "", country: f.country || (hit && hit.country) || "India",
+           base: base, set: (hit && hit.set) || f.set || "", bid: base, team: null, history: [], status: "block", at: Date.now()};
+  save(S);
+}
+function bidBy(teamId){
+  var S = load(), L = S.lot;
+  if(!L || L.status !== "block"){ toast("Put a player on the block first"); return; }
+  var t = teamOf(S, teamId); if(!t) return;
+  if(L.team === teamId){ toast(t.id + " already holds the bid"); return; }
+  var next = L.team ? L.bid + incFor(S, L.bid) : L.base;
+  if(t.purse > 0 && t.purse < next){ toast(t.id + " only has " + fmtCr(t.purse) + " left"); return; }
+  if(t.maxPlayers && t.players >= t.maxPlayers) toast(t.id + " squad is full (" + t.players + "/" + t.maxPlayers + ")");
+  L.history.push({team: teamId, bid: next}); L.team = teamId; L.bid = next; save(S);
+}
+function setBid(valueL){
+  var S = load(), L = S.lot;
+  if(!L || L.status !== "block"){ toast("Put a player on the block first"); return; }
+  if(!L.team){ toast("Pick the bidding team first"); return; }
+  if(!(valueL > 0)){ toast("Type the bid, e.g. 5.5 cr or 75 l"); return; }
+  var holder = teamOf(S, L.team);
+  if(holder && holder.purse > 0 && holder.purse < valueL){ toast(holder.id + " only has " + fmtCr(holder.purse) + " left"); return; }
+  if(valueL < L.base){ toast("That is below the base price (" + fmt(L.base) + ")"); return; }
+  L.history.push({team: L.team, bid: valueL}); L.bid = valueL; save(S);
+}
+function undoBid(){
+  var S = load(), L = S.lot;
+  if(!L || L.status !== "block" || !L.history.length){ toast("No bid to undo"); return; }
+  L.history.pop(); var last = L.history[L.history.length - 1];
+  L.team = last ? last.team : null; L.bid = last ? last.bid : L.base; save(S);
+}
+function sell(){
+  var S = load(), L = S.lot;
+  if(!L || L.status !== "block" || !L.team){ toast("Nothing to sell: no bid yet"); return; }
+  var t = teamOf(S, L.team);
+  S.sold.push({pid: L.pid, name: L.name, role: L.role, country: L.country, team: L.team, price: L.bid, base: L.base, set: L.set, hist: L.history.slice(), at: Date.now()});
+  if(t){ t.purse = Math.max(0, t.purse - L.bid); t.players += 1; if(isForeign(L.country)) t.overseas += 1; }
+  S.pool = S.pool.filter(function(p){ return p.pid !== L.pid; });
+  L.status = "sold"; L.soldAt = Date.now(); save(S);
+}
+function markUnsold(){
+  var S = load(), L = S.lot;
+  if(!L || L.status !== "block"){ toast("No player on the block"); return; }
+  S.unsold.push({pid: L.pid, name: L.name, role: L.role, country: L.country, base: L.base, at: Date.now()});
+  S.pool = S.pool.filter(function(p){ return p.pid !== L.pid; });
+  L.status = "unsold"; L.soldAt = Date.now(); save(S);
+}
+function undoSale(){
+  var S = load();
+  if(!S.sold.length){ toast("No sale to undo"); return; }
+  var r = S.sold.pop(), t = teamOf(S, r.team);
+  if(t){ t.purse += r.price; t.players = Math.max(0, t.players - 1); if(isForeign(r.country)) t.overseas = Math.max(0, t.overseas - 1); }
+  S.pool.unshift({pid: r.pid, name: r.name, role: r.role, country: r.country, base: r.base, set: r.set});
+  var h = r.hist || [];
+  S.lot = {pid: r.pid, name: r.name, role: r.role, country: r.country, base: r.base, set: r.set, bid: r.price, team: r.team, history: h, status: "block", at: Date.now()};
+  save(S);
+}
+function nextFromPool(){
+  var S = load(), cur = S.lot && S.lot.status === "block" ? S.lot.pid : null;
+  var n = S.pool.filter(function(p){ return p.pid !== cur; })[0];
+  if(!n){ toast("The player list is empty. Add players in Setup, or type a name above."); return; }
+  putOnBlock({name: n.name, role: n.role, country: n.country, base: n.base, set: n.set});
+}
+function applyTeams(text){
+  var S = load(), n = 0;
+  String(text || "").split(/\r?\n/).forEach(function(line){
+    var p = line.split(",").map(function(x){ return x.trim(); });
+    if(p.length < 2 || !p[0]) return;
+    var t = S.teams.filter(function(x){ return x.id.toLowerCase() === p[0].toLowerCase() || x.name.toLowerCase() === p[0].toLowerCase(); })[0];
+    if(!t) return;
+    var purse = parseFloat(String(p[1]).replace(/[₹,a-z ]/gi, ""));
+    if(!isNaN(purse)) t.purse = /l$/i.test(p[1]) ? purse : purse * 100;     // Cr by default; "75 L" for lakh
+    if(p[2] !== undefined && p[2] !== "" && !isNaN(+p[2])) t.players = +p[2];
+    if(p[3] !== undefined && p[3] !== "" && !isNaN(+p[3])) t.overseas = +p[3];
+    if(p[4] && !isNaN(+p[4])) t.maxPlayers = +p[4];
+    if(p[5] && !isNaN(+p[5])) t.maxOverseas = +p[5];
+    n++;
+  });
+  save(S); toast(n + " team(s) updated");
+}
+function applyPool(text){
+  var S = load(), n = 0, seen = {};
+  S.pool.forEach(function(p){ seen[p.name.toLowerCase()] = true; });
+  String(text || "").split(/\r?\n/).forEach(function(line){
+    var p = line.split(",").map(function(x){ return x.trim(); });
+    if(!p[0] || /^name$/i.test(p[0]) || seen[p[0].toLowerCase()]) return;
+    seen[p[0].toLowerCase()] = true;
+    S.pool.push({pid: "p" + Date.now() + "_" + n, name: p[0], role: p[1] || "", country: p[2] || "India", base: parseBase(p[3]) || 20, set: p[4] || ""}); n++;
+  });
+  save(S); toast(n + " player(s) added; " + S.pool.length + " in the list");
+}
+function demoData(){
+  var S = blankState();
+  var purses = {CSK:43.4, MI:2.75, RCB:16.4, KKR:64.3, SRH:25.5, DC:21.8, PBKS:11.5, RR:16.05, GT:12.9, LSG:22.95}, pl = {CSK:18, MI:19, RCB:17, KKR:15, SRH:16, DC:18, PBKS:17, RR:17, GT:19, LSG:16}, ov = {CSK:6, MI:6, RCB:5, KKR:5, SRH:6, DC:6, PBKS:5, RR:6, GT:6, LSG:5};
+  S.teams.forEach(function(t){ t.purse = purses[t.id] * 100; t.players = pl[t.id]; t.overseas = ov[t.id]; });
+  var demo = [["Demo Player One","Batter","India",200,1],["Demo Player Two","Bowler","Australia",150,1],["Demo Player Three","All-rounder","England",200,1],["Demo Player Four","Wicketkeeper","India",100,2],["Demo Player Five","Bowler","South Africa",75,2],["Demo Player Six","Batter","New Zealand",50,2],["Demo Player Seven","All-rounder","Sri Lanka",100,3],["Demo Player Eight","Bowler","India",30,3]];
+  demo.forEach(function(d, i){ S.pool.push({pid: "d" + i, name: d[0], role: d[1], country: d[2], base: d[3], set: d[4]}); });
+  save(S);
+}
+
+/* ============================ STAGE ============================ */
+var lastRaw = "", lastBid = null, lastLotKey = "", lastSaleKey = "", lastChangeAt = Date.now(), audioCtx = null, saleTimer = null;
+var AUTO_PAGES = ["sold", "top", "purses", "squads"];
+
+function blockActive(S){ return !!(S.lot && S.lot.status === "block"); }
+function effectivePage(S){
+  if(S.page && S.page !== "live") return S.page;
+  if(S.auto && !blockActive(S)){
+    var idle = Date.now() - lastChangeAt;
+    if(idle > 12000) return AUTO_PAGES[Math.floor((idle - 12000) / 10000) % AUTO_PAGES.length];
+  }
+  return "live";
+}
+function lotHTML(S){
+  var L = S.lot;
+  if(!L){
+    return '<div class="waiting"><div class="big">NEXT PLAYER COMING UP</div><div class="small">Bids and results appear here as they happen</div></div>';
+  }
+  var lead = L.team ? teamOf(S, L.team) : null, flag = flagUrl(L.country);
+  var style = lead ? "--c1:" + lead.c1 + ";--c2:" + lead.c2 : "";
+  var lotNo = S.sold.length + S.unsold.length + (L.status === "block" ? 1 : 0);
+  var hist = L.history.slice(-6).map(function(h){ return "<span>" + esc(h.team) + " " + esc(fmt(h.bid)) + "</span>"; }).join("");
+  return '<div class="lot"><div class="lot-top">' +
+      '<div class="avatar" style="' + style + '">' + esc(initials(L.name)) + '</div>' +
+      '<div class="lot-info"><div class="lot-set">' + (L.set ? "SET " + esc(L.set) + " · " : "") + "LOT " + lotNo + '</div>' +
+      '<div class="lot-name">' + esc(L.name) + '</div>' +
+      '<div class="lot-meta">' + (flag ? '<img class="flag" src="' + flag + '" alt="">' : "") + '<span>' + esc(L.country) + '</span>' + (L.role ? '<span class="rolechip">' + esc(L.role) + '</span>' : "") + '</div></div>' +
+      '<div class="base"><span>BASE PRICE</span><b>' + esc(fmt(L.base)) + '</b></div></div>' +
+    '<div class="bidbox" style="' + style + '"><div class="bid-label">' + (lead ? "CURRENT BID" : "ON THE BLOCK") + '</div>' +
+      '<div class="bid-amt" id="bidAmt">' + esc(fmt(L.bid)) + '</div>' +
+      '<div class="bid-team">' + (lead ? crestHTML(lead) + '<span>' + esc(lead.name) + '</span>' : '<span>WAITING FOR THE OPENING BID</span>') + '</div></div>' +
+    '<div class="hist">' + hist + '</div></div>';
+}
+function purseHTML(S, leadId){
+  return '<div class="ptitle">PURSE &amp; SLOTS</div><div class="teams">' + S.teams.map(function(t){
+    return '<div class="trow' + (t.id === leadId ? " lead" : "") + '" style="--c1:' + t.c1 + ';--c2:' + t.c2 + '">' + crestHTML(t) +
+      '<span class="tn">' + esc(nickOf(t)) + '</span><span class="pu">' + esc(fmtCr(t.purse)) + '</span><span class="sl">' + t.players + '/' + t.maxPlayers + ' · ' + t.overseas + '/' + t.maxOverseas + ' OS</span></div>';
+  }).join("") + '</div>';
+}
+function rowHTML(i, name, t, price, sub){
+  return '<div class="row" style="--c1:' + (t ? t.c1 : "#888") + '"><span class="no">' + i + '</span><span>' + esc(name) + '</span><span class="tm">' + esc(t ? t.id : sub || "") + '</span><span class="pr">' + esc(price) + '</span></div>';
+}
+function pageHTML(S, page){
+  if(page === "sold"){
+    var last = S.sold.slice(-12).reverse();
+    return '<div class="page"><h2>RECENT SALES</h2>' + (last.length ? '<div class="rows cols2">' + last.map(function(r, i){ return rowHTML(S.sold.length - i, r.name, teamOf(S, r.team), fmt(r.price)); }).join("") + '</div>' : '<div class="waiting"><div class="small">No sales yet</div></div>') + '</div>';
+  }
+  if(page === "top"){
+    var top = S.sold.slice().sort(function(a, b){ return b.price - a.price; }).slice(0, 10);
+    return '<div class="page"><h2>MOST EXPENSIVE BUYS</h2>' + (top.length ? '<div class="rows">' + top.map(function(r, i){ return rowHTML(i + 1, r.name + " (" + r.country + ")", teamOf(S, r.team), fmt(r.price)); }).join("") + '</div>' : '<div class="waiting"><div class="small">No sales yet</div></div>') + '</div>';
+  }
+  if(page === "purses"){
+    return '<div class="page"><h2>PURSES REMAINING</h2><div class="rows cols2">' + S.teams.map(function(t, i){
+      return rowHTML(i + 1, t.name + " · " + (t.maxPlayers - t.players) + " slots · " + (t.maxOverseas - t.overseas) + " overseas left", t, fmtCr(t.purse));
+    }).join("") + '</div></div>';
+  }
+  if(page === "unsold"){
+    return '<div class="page"><h2>UNSOLD SO FAR</h2>' + (S.unsold.length ? '<div class="rows cols2">' + S.unsold.slice().reverse().slice(0, 14).map(function(r, i){ return rowHTML(i + 1, r.name, null, fmt(r.base), r.country); }).join("") + '</div>' : '<div class="waiting"><div class="small">Nobody unsold yet</div></div>') + '</div>';
+  }
+  // squads
+  return '<div class="page"><h2>SQUADS BOUGHT TODAY</h2><div class="squads">' + S.teams.map(function(t){
+    var mine = S.sold.filter(function(r){ return r.team === t.id; }), spent = mine.reduce(function(a, r){ return a + r.price; }, 0);
+    var show = mine.slice(-6).reverse();
+    return '<div class="sq" style="--c1:' + t.c1 + ';--c2:' + t.c2 + '"><div class="sh"><span>' + esc(t.id) + '</span><span>' + esc(fmtCr(t.purse)) + '</span></div><ul>' +
+      (show.length ? show.map(function(r){ return "<li><span>" + esc(r.name) + "</span><b>" + esc(fmt(r.price)) + "</b></li>"; }).join("") + (mine.length > 6 ? '<li class="none">+' + (mine.length - 6) + " more</li>" : "") : '<li class="none">No buys yet</li>') +
+      '</ul></div>';
+  }).join("") + '</div></div>';
+}
+function recentStrip(S){
+  var last = S.sold.slice(-4).reverse();
+  if(!last.length) return "";
+  return '<span class="rl">LATEST SALES</span>' + last.map(function(r){
+    var t = teamOf(S, r.team) || {c1: "#888"};
+    return '<span class="rc" style="--c1:' + t.c1 + '">' + (t.id ? crestHTML(t) : "") + esc(r.name) + ' <b>' + esc(fmt(r.price)) + '</b></span>';
+  }).join("");
+}
+function renderStage(force){
+  var raw = localStorage.getItem(KEY) || "", S = load();
+  var L = S.lot, lotKey = L ? L.pid + ":" + L.status + ":" + L.bid + ":" + (L.team || "") : "";
+  if(lotKey !== lastLotKey){ lastChangeAt = Date.now(); }
+  var page = effectivePage(S), key = raw + "|" + page;
+  if(!force && key === lastRaw) return;
+  var firstDraw = lastRaw === "";
+  lastRaw = key;
+  var lead = L && L.team ? L.team : "";
+  var root = $("stageRoot");
+  if(!root){
+    $("app").innerHTML = '<div class="stage-root" id="stageRoot"></div>'; root = $("stageRoot");
+  }
+  var sale = $("sale");   // keep a running SOLD overlay across redraws
+  var remaining = S.pool.length;
+  root.innerHTML =
+    '<div class="topbar"><div class="brand"><b>IPL</b> AUCTION<small>LIVE</small></div><div class="counters"><span>SOLD<b>' + S.sold.length + '</b></span><span>UNSOLD<b>' + S.unsold.length + '</b></span>' + (remaining ? '<span>IN POOL<b>' + remaining + '</b></span>' : "") + '</div></div>' +
+    '<div class="main">' +
+      (page === "live" ? '<div class="panel" style="grid-column:1">' + lotHTML(S) + '</div><div class="panel" style="grid-column:2">' + purseHTML(S, lead) + '</div>'
+                       : '<div class="panel" style="grid-column:1 / span 2">' + pageHTML(S, page) + '</div>') +
+    '</div><div class="recent">' + recentStrip(S) + '</div>' +
+    (CHANNEL ? '<div class="wm">' + esc(CHANNEL.toUpperCase()) + '</div>' : "") +
+    '<div class="notice"><span>FAN-MADE LIVE AUCTION TRACKER · NOT THE OFFICIAL BROADCAST · NO AUCTION VIDEO · FIGURES ARE ENTERED BY HAND AND MAY LAG THE TELECAST · NOT AFFILIATED WITH THE BCCI OR ANY IPL FRANCHISE</span></div>';
+  if(sale) root.appendChild(sale);
+  // bid just changed: pulse the number
+  if(L && L.status === "block"){
+    if(lastBid !== null && lastBid !== L.bid && lotKey.split(":")[0] === lastLotKey.split(":")[0]){ var a = $("bidAmt"); if(a){ a.classList.remove("pulse"); void a.offsetWidth; a.classList.add("pulse"); } }
+    lastBid = L.bid;
+  } else lastBid = null;
+  lastLotKey = lotKey;
+  // a sale / unsold result is shown full screen for a few seconds, once
+  if(L && (L.status === "sold" || L.status === "unsold") && L.soldAt && Date.now() - L.soldAt < 9000){
+    var sk = L.pid + ":" + L.soldAt;
+    if(sk !== lastSaleKey && !firstDraw){ lastSaleKey = sk; showSale(S, L); }
+    else if(firstDraw){ lastSaleKey = sk; }
+  }
+}
+function showSale(S, L){
+  var root = $("stageRoot"); if(!root) return;
+  var old = $("sale"); if(old && old.parentNode) old.parentNode.removeChild(old);
+  var t = L.team ? teamOf(S, L.team) : null, el = document.createElement("div");
+  el.id = "sale";
+  if(L.status === "sold" && t){
+    el.className = "sale"; el.style.cssText = "--c1:" + t.c1 + ";--c2:" + t.c2;
+    el.innerHTML = '<div class="sw">SOLD!</div><div class="sn">' + esc(L.name) + '</div><div class="st">to ' + crestHTML(t) + '<span>' + esc(t.name) + '</span></div><div class="sp">' + esc(fmt(L.bid)) + '</div><div class="sb">BASE PRICE ' + esc(fmt(L.base)) + '</div>';
+    confetti(root, [t.c1, t.c2, "#ffd54a", "#ffffff"]);
+    knock(true);
+  } else {
+    el.className = "sale unsold";
+    el.innerHTML = '<div class="sw">UNSOLD</div><div class="sn">' + esc(L.name) + '</div><div class="sb">BASE PRICE ' + esc(fmt(L.base)) + '</div>';
+    knock(false);
+  }
+  root.appendChild(el);
+  clearTimeout(saleTimer);
+  saleTimer = setTimeout(function(){ el.classList.add("out"); setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 600); }, 7500);
+}
+function confetti(root, colors){
+  for(var i = 0; i < 70; i++){
+    var c = document.createElement("i"); c.className = "conf";
+    c.style.left = (Math.random() * 100) + "%"; c.style.background = colors[i % colors.length];
+    c.style.animationDuration = (2.2 + Math.random() * 2.2) + "s"; c.style.animationDelay = (Math.random() * 0.8) + "s";
+    root.appendChild(c); (function(n){ setTimeout(function(){ if(n.parentNode) n.parentNode.removeChild(n); }, 6500); })(c);
+  }
+}
+function knock(sold){
+  var S = load(); if(!S.sound) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if(audioCtx.state === "suspended") audioCtx.resume();
+    var hit = function(delay, freq){
+      var t0 = audioCtx.currentTime + delay, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "triangle"; o.frequency.setValueAtTime(freq, t0); o.frequency.exponentialRampToValueAtTime(freq / 3, t0 + 0.12);
+      g.gain.setValueAtTime(0.5, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.18); o.connect(g); g.connect(audioCtx.destination); o.start(t0); o.stop(t0 + 0.2);
+    };
+    if(sold){ hit(0, 220); hit(0.22, 220); hit(0.5, 196); var tone = function(f, d, dl){ var t0 = audioCtx.currentTime + dl, o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.2, t0 + 0.03); g.gain.exponentialRampToValueAtTime(0.001, t0 + d); o.connect(g); g.connect(audioCtx.destination); o.start(t0); o.stop(t0 + d + 0.05); }; tone(784, 0.3, 0.9); tone(1046, 0.5, 1.1); }
+    else { hit(0, 150); }
+  } catch(e){}
+}
+
+/* ============================ DESK UI ============================ */
+function renderDesk(){
+  var S = load(), L = S.lot, active = L && L.status === "block";
+  var lead = L && L.team ? teamOf(S, L.team) : null;
+  var el = $("deskRoot");
+  var poolNames = S.pool.slice(0, 400).map(function(p){ return '<option value="' + esc(p.name) + '">'; }).join("");
+  el.innerHTML =
+    '<div class="dh"><h1><b>AUCTION</b> DESK</h1><div class="links"><a href="?view=stage' + (CHANNEL ? "&channel=" + encodeURIComponent(CHANNEL) : "") + '" target="_blank">Open the stage view ↗</a></div></div>' +
+    '<div class="card"><h2>1 · PUT A PLAYER ON THE BLOCK</h2>' +
+      '<div class="row2"><div><label>Player (type or pick from your list)</label><input type="text" id="fName" list="poolNames" autocomplete="off" placeholder="e.g. Player name"><datalist id="poolNames">' + poolNames + '</datalist></div>' +
+      '<div><label>Role</label><select id="fRole"><option></option><option>Batter</option><option>Bowler</option><option>All-rounder</option><option>Wicketkeeper</option></select></div>' +
+      '<div><label>Country</label><input type="text" id="fCountry" placeholder="India"></div><div><label>Base price</label><input type="text" id="fBase" placeholder="2 cr or 75 l"></div></div>' +
+      '<div class="btns"><button class="btn go" id="bBlock">Put on the block</button><button class="btn" id="bNext">Next from my list <kbd>N</kbd></button><span class="muted" style="align-self:center">' + S.pool.length + ' player(s) in your list</span></div></div>' +
+    '<div class="card"><h2>2 · BIDDING</h2>' +
+      (L ? '<div class="now"><b>' + esc(L.name) + '</b><span class="muted">' + esc(L.country) + (L.role ? " · " + esc(L.role) : "") + ' · base ' + esc(fmt(L.base)) + '</span><b class="amt">' + esc(fmt(L.bid)) + '</b><span>' + (lead ? "held by <b style='font-size:22px'>" + esc(lead.id) + "</b>" : "no opening bid yet") + '</span><span class="muted">' + (L.status === "block" ? "ON THE BLOCK" : L.status.toUpperCase()) + '</span></div>' +
+        '<div class="chips">' + L.history.slice(-10).map(function(h){ return "<span>" + esc(h.team) + " " + esc(fmt(h.bid)) + "</span>"; }).join("") + '</div>' : '<div class="muted">Nothing on the block yet.</div>') +
+      '<div class="teamgrid">' + S.teams.map(function(t, i){
+        var next = L && L.team ? L.bid + incFor(S, L.bid) : (L ? L.base : 0), poor = t.purse > 0 && next && t.purse < next;
+        return '<button class="tb' + (L && L.team === t.id ? " lead" : "") + (poor ? " poor" : "") + '" data-team="' + t.id + '" style="--c1:' + t.c1 + ';--c2:' + t.c2 + '"><kbd>' + (i < 9 ? i + 1 : 0) + '</kbd>' + esc(t.id) + '<small>' + esc(fmtCr(t.purse)) + ' · ' + t.players + '/' + t.maxPlayers + '</small></button>';
+      }).join("") + '</div>' +
+      '<div class="btns" style="align-items:end"><div style="min-width:170px"><label>Type the bid yourself</label><input type="text" id="fBid" placeholder="e.g. 5.75 cr  (then Enter)"></div>' +
+        '<button class="btn dim" id="bSetBid">Set bid</button><button class="btn dim" id="bUndoBid">Undo bid <kbd>Z</kbd></button>' +
+        '<button class="btn go" id="bSold"' + (active && lead ? "" : " disabled") + '>SOLD <kbd>S</kbd></button><button class="btn stop" id="bUnsold"' + (active ? "" : " disabled") + '>UNSOLD <kbd>U</kbd></button></div>' +
+      '<div class="muted" style="margin-top:6px">Click the team that raised its paddle: the bid goes up by the usual step (' + esc(S.ladder) + '). Wrong step? Type the exact bid and press Enter.</div></div>' +
+    '<div class="grid2"><div class="card"><h2>3 · WHAT THE STAGE SHOWS</h2><div class="btns">' +
+      [["live","Live lot"],["sold","Recent sales"],["top","Top buys"],["purses","Purses"],["squads","Squads"],["unsold","Unsold"]].map(function(p){ return '<button class="btn ' + (S.page === p[0] ? "gold" : "dim") + '" data-page="' + p[0] + '">' + p[1] + '</button>'; }).join("") + '</div>' +
+      '<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="cAuto"' + (S.auto ? " checked" : "") + '> Between lots, rotate the boards by themselves (sales, top buys, purses, squads)</label>' +
+      '<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cSound"' + (S.sound ? " checked" : "") + '> Hammer and chime sound on the stage</label></div>' +
+    '<div class="card"><h2>SALES LOG</h2><div class="log">' + (S.sold.length ? S.sold.slice().reverse().map(function(r, i){ return "<div><span>" + (S.sold.length - i) + ". " + esc(r.name) + " → " + esc(r.team) + "</span><b>" + esc(fmt(r.price)) + "</b></div>"; }).join("") : '<span class="muted">No sales yet</span>') + '</div>' +
+      '<div class="btns"><button class="btn dim" id="bUndoSale">Undo last sale</button></div></div></div>' +
+    '<div class="card"><h2>SETUP (do this before you go live)</h2><div class="grid2"><div>' +
+      '<label>Teams: purse left (Cr), players in squad, overseas in squad. One team per line: <kbd>CSK, 43.4, 18, 6</kbd></label><textarea id="tTeams" placeholder="CSK, 43.4, 18, 6&#10;MI, 2.75, 19, 6"></textarea><div class="btns"><button class="btn" id="bTeams">Apply teams</button></div></div><div>' +
+      '<label>Players to be auctioned, in order: <kbd>Name, Role, Country, Base, Set</kbd></label><textarea id="tPool" placeholder="Player Name, Batter, India, 2 cr, 1&#10;Another Player, Bowler, Australia, 75 l, 1"></textarea><div class="btns"><button class="btn" id="bPool">Add to my list</button></div></div></div>' +
+      '<label>Bid step ladder: <kbd>limit:step</kbd> in lakh, e.g. below 100 L steps of 10 L (change to match the real auction)</label><input type="text" id="tLadder" value="' + esc(S.ladder) + '">' +
+      '<div class="btns"><button class="btn dim" id="bLadder">Save steps</button><button class="btn gold" id="bDemo">Fill with demo data (to practise)</button><button class="btn dim" id="bExport">Copy backup</button><button class="btn dim" id="bImport">Restore backup</button><button class="btn stop" id="bReset">Reset everything</button></div></div>';
+  // fill the quick fields from a picked list player
+  var name = $("fName");
+  name.addEventListener("change", function(){
+    var q = load(), p = q.pool.filter(function(x){ return x.name.toLowerCase() === name.value.trim().toLowerCase(); })[0];
+    if(p){ $("fRole").value = p.role || ""; $("fCountry").value = p.country || ""; $("fBase").value = p.base >= 100 ? (p.base / 100) + " cr" : p.base + " l"; }
+  });
+  $("bBlock").onclick = function(){ putOnBlock({name: $("fName").value, role: $("fRole").value, country: $("fCountry").value.trim(), base: parseBase($("fBase").value)}); };
+  $("bNext").onclick = nextFromPool;
+  [].forEach.call(el.querySelectorAll("[data-team]"), function(b){ b.onclick = function(){ bidBy(b.getAttribute("data-team")); }; });
+  [].forEach.call(el.querySelectorAll("[data-page]"), function(b){ b.onclick = function(){ var q = load(); q.page = b.getAttribute("data-page"); save(q); }; });
+  var setNow = function(){ var v = parseBase($("fBid").value); if(v > 0){ setBid(v); } else toast("Type the bid, e.g. 5.75 cr or 80 l"); };
+  $("bSetBid").onclick = setNow; $("fBid").onkeydown = function(e){ if(e.key === "Enter"){ e.preventDefault(); setNow(); } };
+  $("bUndoBid").onclick = undoBid; $("bSold").onclick = sell; $("bUnsold").onclick = markUnsold; $("bUndoSale").onclick = function(){ if(confirm("Undo the last sale and put that player back on the block?")) undoSale(); };
+  $("cAuto").onchange = function(){ var q = load(); q.auto = this.checked; save(q); }; $("cSound").onchange = function(){ var q = load(); q.sound = this.checked; save(q); };
+  $("bTeams").onclick = function(){ applyTeams($("tTeams").value); $("tTeams").value = ""; };
+  $("bPool").onclick = function(){ applyPool($("tPool").value); $("tPool").value = ""; };
+  $("bLadder").onclick = function(){ var q = load(); q.ladder = $("tLadder").value.trim() || q.ladder; save(q); toast("Steps saved"); };
+  $("bDemo").onclick = function(){ if(confirm("Replace everything with practice data?")) { demoData(); } };
+  $("bReset").onclick = function(){ if(confirm("Erase all auction data (teams, list, sales)? This cannot be undone.")){ try { localStorage.removeItem(KEY); } catch(e){} renderDesk(); } };
+  $("bExport").onclick = function(){ var t = localStorage.getItem(KEY) || "{}"; try { navigator.clipboard.writeText(t).then(function(){ toast("Backup copied: paste it somewhere safe"); }, function(){ prompt("Copy this backup:", t); }); } catch(e){ prompt("Copy this backup:", t); } };
+  $("bImport").onclick = function(){ var t = prompt("Paste the backup text here:"); if(!t) return; try { var s = JSON.parse(t); if(s && s.v === 1){ save(s); toast("Backup restored"); } else toast("That is not a backup from this page"); } catch(e){ toast("That is not a backup from this page"); } };
+}
+function deskKeys(){
+  document.addEventListener("keydown", function(e){
+    var tag = (e.target && e.target.tagName) || "";
+    if(/INPUT|TEXTAREA|SELECT/.test(tag) || e.ctrlKey || e.metaKey || e.altKey) return;
+    var S = load(), k = e.key;
+    if(/^[0-9]$/.test(k)){ var t = S.teams[k === "0" ? 9 : +k - 1]; if(t) bidBy(t.id); }
+    else if(k === "s" || k === "S") sell();
+    else if(k === "u" || k === "U") markUnsold();
+    else if(k === "z" || k === "Z") undoBid();
+    else if(k === "n" || k === "N") nextFromPool();
+  });
+}
+
+/* ============================ start ============================ */
+if(VIEW === "desk"){
+  $("app").innerHTML = '<div class="desk-root" id="deskRoot"></div>';
+  document.title = "Auction desk";
+  var lastDesk = "";
+  function deskTick(force){
+    var raw = localStorage.getItem(KEY) || "";
+    if(!force && raw === lastDesk) return;
+    var focused = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) ? document.activeElement : null;
+    if(focused && !force){ return; }      // never redraw under someone who is typing; it catches up when they leave the box
+    lastDesk = raw; renderDesk();
+  }
+  renderDesk(); lastDesk = localStorage.getItem(KEY) || "";
+  window.addEventListener("storage", function(e){ if(e.key === KEY) deskTick(false); });
+  setInterval(function(){ deskTick(false); }, 600);
+  // after the operator's own click the page always redraws
+  document.addEventListener("click", function(e){ if(e.target && e.target.closest && e.target.closest("button")) setTimeout(function(){ deskTick(true); }, 30); });
+  document.addEventListener("focusout", function(){ setTimeout(function(){ deskTick(false); }, 200); });
+  deskKeys();
+} else {
+  document.title = "Auction Live";
+  renderStage(true);
+  window.addEventListener("storage", function(e){ if(e.key === KEY) renderStage(false); });
+  setInterval(function(){ renderStage(false); }, 500);
+}
+})();
+</script>
+</body>
+</html>
