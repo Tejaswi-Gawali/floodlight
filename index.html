@@ -2324,8 +2324,8 @@
     <input id="photoFile" type="file" accept="image/*" style="flex:2;font-size:12px;">
     <button class="btn secondary" id="photoSaveBtn">Save photo</button>
   </div>
-  <div class="btn-row"><button class="btn secondary" id="photoPrepBtn">Prepare photos for all upcoming matches (next 7 days)</button></div>
-  <p style="margin:4px 0 0;font-size:12px;opacity:.75;">Reads the upcoming list from Cricbuzz and each match's squad (about 1 request per match, at most 13), then looks up every player's free-licence photo, so the X screen is ready before you go live. Squads that aren't announced yet are skipped; run it again later. Lookups also happen by themselves for the match on screen.</p>
+  <p style="margin:4px 0 0;font-size:12px;opacity:.85;"><b>This is automatic.</b> A little after the site opens, and then every few hours while it stays open, it reads the upcoming matches (next 7 days) from Cricbuzz, gets each squad and looks up every player's free-licence photo. Matches whose squad isn't announced yet are checked again later, and finished work is not repeated, so it costs only a few Cricbuzz requests a day. You never have to press anything; the button below just runs it right now.</p>
+  <div class="btn-row"><button class="btn secondary" id="photoPrepBtn">Run it now</button></div>
   <div class="ph-list" id="photoList"></div>
   <div class="status-note" id="photoNote"></div>
 
@@ -4815,13 +4815,16 @@
     return out;
   }
   // every upcoming match in the next week: squads from Cricbuzz, then a photo lookup for each player
-  var photoPrepBusy = false;
-  async function prepareUpcomingPhotos(){
-    var note = $("photoNote");
+  var photoPrepBusy = false, photoPrep = {}, photoPrepLast = 0;
+  try{ photoPrep = JSON.parse(localStorage.getItem("floodlight_photos_prep") || "{}") || {}; photoPrepLast = +localStorage.getItem("floodlight_photos_prep_at") || 0; } catch(e){}
+  async function prepareUpcomingPhotos(auto){
+    var note = $("photoNote"), force = auto !== "auto";        // the button forces a full pass; the timer skips finished matches
     if(photoPrepBusy) return;
-    if(!cbKeys.length){ note.textContent = "Add a Cricbuzz key first (Settings → keys)."; return; }
-    if(!photoAuto){ note.textContent = "Tick the Wikipedia lookup box above first."; return; }
+    if(!cbKeys.length){ if(force) note.textContent = "Add a Cricbuzz key first (Settings → keys)."; return; }
+    if(!photoAuto){ if(force) note.textContent = "Tick the Wikipedia lookup box above first."; return; }
+    if(!force && cbRequestsLeft() < CB_LOW_LEFT) return;      // keep the Cricbuzz allowance for the live match
     photoPrepBusy = true;
+    try{ photoPrepLast = Date.now(); localStorage.setItem("floodlight_photos_prep_at", String(photoPrepLast)); } catch(e){}
     try{
       note.textContent = "Reading the upcoming list from Cricbuzz…";
       var j = await cbFetch("/matches/v1/upcoming"), ms = [];
@@ -4837,13 +4840,18 @@
       if(!ms.length){ note.textContent = "No upcoming matches found in the next 7 days."; return; }
       var names = {}, noSquad = 0;
       for(var i = 0; i < ms.length; i++){
+        var rec = photoPrep[ms[i].id];
+        // done recently: a full squad is kept for a day, an empty one is re-checked after 3 hours
+        if(!force && rec && Date.now() - rec.at < (rec.n >= 11 ? 24 : 3) * 3600000) continue;
         note.textContent = "Squads: match " + (i + 1) + " of " + ms.length + " (" + ms[i].name + ")…";
         try{
           var tj = await cbFetch("/mcenter/v1/" + ms[i].id + "/teams"), nm = playerNamesOf(tj);
           if(!nm.length) noSquad++;
           nm.forEach(function(n){ names[n] = 1; });
+          photoPrep[ms[i].id] = {at: Date.now(), n: nm.length};
         } catch(e){ noSquad++; }
       }
+      try{ Object.keys(photoPrep).forEach(function(k){ if(Date.now() - photoPrep[k].at > 10 * 86400000) delete photoPrep[k]; }); localStorage.setItem("floodlight_photos_prep", JSON.stringify(photoPrep)); } catch(e){}
       var all = Object.keys(names), todo = all.filter(photoNeeds);
       var before = Object.keys(PHOTO_WIKI).filter(function(k){ return PHOTO_WIKI[k].u; }).length;
       for(var q = 0; q < todo.length; q++){
@@ -4900,11 +4908,16 @@
     });
     el.innerHTML = rows.join("") || '<div style="color:var(--text-faint);">No photos saved yet.</div>';
   }
+  if(!SCORER_MODE){
+    var photoAutoTick = function(){ if(Date.now() - photoPrepLast > 3 * 3600000) prepareUpcomingPhotos("auto"); };
+    setTimeout(photoAutoTick, 25000);
+    setInterval(photoAutoTick, 30 * 60000);
+  }
   function setupPhotoSettings(){
     if(!$("photoSaveBtn")) return;
     $("photoAuto").checked = photoAuto;
     $("photoAuto").addEventListener("change", function(){ photoAuto = this.checked; try{ localStorage.setItem("floodlight_photos_auto", photoAuto ? "1" : "0"); } catch(e){} });
-    $("photoPrepBtn").addEventListener("click", prepareUpcomingPhotos);
+    $("photoPrepBtn").addEventListener("click", function(){ prepareUpcomingPhotos(); });
     $("photoSaveBtn").addEventListener("click", function(){
       var name = $("photoName").value.trim(), f = $("photoFile").files[0], note = $("photoNote");
       if(!name || !f){ note.textContent = "Type the player's name and choose a picture first."; return; }
