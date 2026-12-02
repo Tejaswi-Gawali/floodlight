@@ -1133,6 +1133,11 @@
     .bcast-player-card .avatar .av-fig.av-bowl{transform:translateX(-46.9%);}
     .bcast-player-card .avatar .avatar-photo{object-fit:contain;object-position:center bottom;}
   }
+  /* a real photo: fills the picture box (no head poking out of the card), fading into the card on the right */
+  .bcast-player-card .avatar:has(.av-photo){margin-top:0 !important;border-radius:0 !important;background:#0a1220;
+    -webkit-mask-image:linear-gradient(90deg,#000 78%,transparent) !important;mask-image:linear-gradient(90deg,#000 78%,transparent) !important;}
+  .bcast-player-card .avatar .av-fig.av-photo{position:absolute;inset:0;width:auto;height:auto;aspect-ratio:auto;transform:none !important;}
+  .bcast-player-card .avatar .av-photo .avatar-photo{object-fit:cover;object-position:center 12%;animation:none;}
   .bcast-player-card .pscore-wrap{display:flex;align-items:baseline;gap:6px;padding:0 12px;margin-top:auto;flex-wrap:nowrap;}
   .bcast-player-card .pscore{
     font-family:"Teko",sans-serif;font-size:44px;font-weight:700;color:#fff;line-height:0.95;white-space:nowrap;
@@ -2634,7 +2639,10 @@
       return "<span style=\"font-family:Teko,sans-serif;font-size:18px;\">—</span>";
     }
     var isBowler = role === "bowl";
+    var ph = typeof photoUrl === "function" && typeof PHOTO_OWN !== "undefined" ? photoUrl(name) : null;
+    if(ph) return '<span class="av-fig av-photo"><img class="avatar-photo" alt="" src="' + ph.u + '"></span>';
     var src = isBowler ? AVATAR_BOWLER : AVATAR_BATTER;
+    if(typeof photoPrefetch === "function" && typeof PHOTO_OWN !== "undefined"){ var am = findActiveMatch(); if(am && !am.isDemo) photoPrefetch([photoResolve(name)]); }
     return "<span class=\"av-fig " + (isBowler ? "av-bowl" : "av-bat") + "\"><img class=\"avatar-photo\" alt=\"\" src=\"" + src + "\"></span>";
   }
 
@@ -4878,10 +4886,22 @@
         savePhotos();
       } catch(e){ photoTried[k] = Date.now(); }
       if(ixCur === "xi") ixPaintPhotos(true);
+      if(PHOTO_WIKI[k] && PHOTO_WIKI[k].u && activeSport === "cricket" && typeof renderCricket === "function") renderCricket();
     }
     photoRun = false;
   }
+  function photoResolve(n){
+    var m = typeof findActiveMatch === "function" ? findActiveMatch() : null, sq = m && m.squads, t = String(n || "").trim().toLowerCase().split(/\s+/);
+    if(!sq || t.length < 2) return n;
+    var last = t[t.length - 1], hits = [];
+    Object.keys(sq).forEach(function(team){ (sq[team] || []).forEach(function(pl){
+      var pt = String(pl.name || "").trim().toLowerCase().split(/\s+/);
+      if(pt.length > 1 && pt[pt.length - 1] === last && pt[0][0] === t[0][0]) hits.push(pl.name);
+    }); });
+    return hits.length === 1 ? hits[0] : n;
+  }
   function photoUrl(n){
+    n = photoResolve(n);
     var k = pkey(n), o = PHOTO_OWN[k], w = PHOTO_WIKI[k];
     return o ? {u: o, own: true} : w && w.u ? {u: w.u, own: false} : null;
   }
