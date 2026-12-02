@@ -1291,6 +1291,37 @@
   .ix-inn-row.pending .ix-inn-score{font-size:26px;color:rgba(255,255,255,0.6);}
   .ix-equation{font-family:"Teko",sans-serif;font-size:32px;font-weight:600;color:#ffab1f;text-align:center;padding:8px 12px;border-radius:10px;background:rgba(200,31,47,0.22);letter-spacing:0.02em;}
   .ix-meta{font-family:"Work Sans",sans-serif;font-size:13px;color:rgba(255,255,255,0.7);text-align:center;}
+  /* shortcut screens: points table (B), playing XI (X), previous matches (V) */
+  .ix-banner{font-family:"Teko",sans-serif;font-size:40px;font-weight:700;text-transform:uppercase;color:#fff;text-align:center;letter-spacing:.03em;padding:10px 16px 4px;line-height:1;}
+  .ix-banner b{color:#ffd54a;font-weight:700;}
+  .ix-sub{font-family:"Teko",sans-serif;font-size:22px;color:rgba(255,255,255,.75);text-align:center;letter-spacing:.06em;margin-bottom:6px;}
+  .ix-wide{width:100%;border-collapse:separate;border-spacing:0 5px;font-family:"Teko",sans-serif;color:#fff;padding:0 18px;}
+  .ix-wrap{padding:6px 18px 14px;}
+  .ix-wide th{font-size:22px;font-weight:700;text-align:center;padding:6px 8px;background:rgba(20,70,170,.85);letter-spacing:.06em;}
+  .ix-wide th:first-child{border-radius:10px 0 0 10px;} .ix-wide th:last-child{border-radius:0 10px 10px 0;}
+  .ix-wide td{background:rgba(255,255,255,.93);color:#0a1840;font-size:28px;font-weight:600;text-align:center;padding:4px 8px;line-height:1.15;}
+  .ix-wide td:first-child{border-radius:10px 0 0 10px;} .ix-wide td:last-child{border-radius:0 10px 10px 0;}
+  .ix-wide td.l{text-align:left;font-weight:700;text-transform:uppercase;}
+  .ix-wide td.sc{background:linear-gradient(#1f8a45,#0f5e2c);color:#fff;font-weight:700;}
+  .ix-wide td.sc small{font-size:.65em;opacity:.85;font-weight:500;}
+  .ix-wide td.rs{background:#dff5dc;color:#10551f;font-weight:700;font-size:25px;}
+  .ix-wide td.rs.lost{background:#fadcdc;color:#8a1313;}
+  .ix-wide td.rs.neutral{background:#e4e8f2;color:#1a2a55;}
+  .ix-wide tr.me td:not(.pts){background:#fff3b0;}
+  .ix-wide td.pos{width:54px;}
+  .ix-wide td.pts{background:linear-gradient(#1f8a45,#0f5e2c);color:#fff;font-weight:700;}
+  .ix-wide td.w{color:#14802e;} .ix-wide td.lo{color:#b3261e;}
+  .ix-wide td .ix-badge{width:48px;height:32px;border-width:2px;display:inline-flex;vertical-align:middle;margin-right:10px;}
+  .ix-grp{font-family:"Teko",sans-serif;font-size:26px;font-weight:700;color:#fff;background:linear-gradient(100deg,#8e1220,#d4202f);display:inline-block;padding:0 22px;border-radius:14px;margin:6px 0 0 18px;letter-spacing:.06em;}
+  .xi-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;padding:10px 18px 14px;}
+  .xi-card{position:relative;border-radius:12px;overflow:hidden;background:linear-gradient(#5aa7ff,#2d6fd6);border:2px solid rgba(255,255,255,.55);text-align:center;font-family:"Teko",sans-serif;}
+  .xi-no{position:absolute;left:0;top:0;width:34px;height:34px;display:flex;align-items:center;justify-content:center;background:#ffd54a;color:#10204a;font-size:24px;font-weight:700;border-radius:0 0 12px 0;z-index:2;}
+  .xi-c{position:absolute;right:6px;top:6px;width:30px;height:30px;border-radius:7px;background:#d4202f;color:#fff;font-size:21px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid #fff;z-index:2;}
+  .xi-av{height:92px;display:flex;align-items:flex-end;justify-content:center;}
+  .xi-av i{display:block;width:74px;height:74px;border-radius:50% 50% 0 0;background:linear-gradient(#e9f2ff,#9fc4f5);color:#12306b;font-style:normal;font-size:34px;font-weight:700;line-height:80px;}
+  .xi-name{background:#0f2a6e;color:#fff;font-size:24px;font-weight:700;line-height:.95;padding:6px 4px;min-height:52px;display:flex;align-items:center;justify-content:center;text-transform:none;}
+  .xi-role{background:#ffd54a;color:#10204a;font-size:17px;font-weight:700;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .ix-hint{font-family:"Work Sans",sans-serif;font-size:12px;color:rgba(255,255,255,.6);text-align:center;padding:0 0 10px;}
   .ix-progress{height:4px;background:rgba(255,255,255,0.1);border-radius:0 0 14px 14px;overflow:hidden;}
   .ix-progress span{display:block;height:100%;background:var(--six);transform-origin:left center;}
   @keyframes ix-progress{from{transform:scaleX(1);}to{transform:scaleX(0);}}
@@ -2243,7 +2274,7 @@
   <hr class="divider">
 
   <h3>Between-overs graphics</h3>
-  <p>Like a TV broadcast, a full scorecard, the team sheets and a match summary take turns filling the screen for 15 seconds. Keys (click on the page first so the cursor isn't in a box): <b>S</b> scorecard, <b>T</b> teams, <b>M</b> summary, <b>Esc</b> close. For OBS add <b>&amp;breaks=3</b> (minutes) to the address, or <b>&amp;breaks=0</b> to switch them off.</p>
+  <p>Like a TV broadcast, a full scorecard, the team sheets and a match summary take turns filling the screen for 15 seconds. Keys (click on the page first so the cursor isn't in a box): <b>S</b> scorecard, <b>T</b> teams, <b>M</b> summary, <b>R</b> run-rate chart, <b>B</b> points table, <b>X</b> playing XI (press again for the other team), <b>V</b> previous matches (press again for the other team), <b>Esc</b> close. B, X and V stay up for 40 seconds. For OBS add <b>&amp;breaks=3</b> (minutes) to the address, or <b>&amp;breaks=0</b> to switch them off.</p>
   <label class="field-label" for="breakSelect">Show one every</label>
   <select class="field-input" id="breakSelect">
     <option value="0">Off</option>
@@ -2256,6 +2287,11 @@
     <button class="btn secondary" id="breakScoreBtn">Scorecard now</button>
     <button class="btn secondary" id="breakTeamsBtn">Teams now</button>
     <button class="btn secondary" id="breakSummaryBtn">Summary now</button>
+  </div>
+  <div class="btn-row">
+    <button class="btn secondary" id="infoPointsBtn">Points table (B)</button>
+    <button class="btn secondary" id="infoXiBtn">Playing XI (X)</button>
+    <button class="btn secondary" id="infoPrevBtn">Previous (V)</button>
   </div>
   <div class="status-note" id="breakNote"></div>
 
@@ -4523,6 +4559,9 @@
   function breakAvailable(type, m){
     if(type === "chart") return chartOvers(m).filter(function(x){ return x.v; }).length >= 2;
     if(type === "result") return !!(m && !m.isDemo && isFinished(m));
+    if(type === "points") return !!ixPointGroups(m);
+    if(type === "prev") return !!prevRowsFor(m, [m.teamA, m.teamB][ixIdx % 2]);
+    if(type === "xi"){ var sq0 = matchSquads(m); return !!(sq0 && (sq0[m.battingNow || m.teamA] || []).length); }
     if(type === "scorecard"){
       var d = m.scorecards && m.scorecards[m.battingNow];
       return !!(d && d.batting && d.batting.length);
@@ -4570,6 +4609,135 @@
         '<div class="ix-list' + (list.length > 12 ? ' two-col' : '') + '">' + players + '</div></div>';
     }).join("");
     return ixHead("neutral", m._xi || !m.squads ? "Playing XI" : "Squads", m.teamA + " vs " + m.teamB, "", "") + '<div class="ix-squads">' + cols + '</div>';
+  }
+
+  /* ---------- shortcut screens: points table (B), playing XI (X), previous matches (V) ---------- */
+  var ixIdx = 0, ixCur = "", ixWant = "", IX_HOLD_MS = 40000;
+  var cbResultsCache = {}, cbResultsLoading = {};
+  function cbTeamIdFor(m, team){
+    var ids = cbTeamNames[cbIdFor[m.cricapiId]] || {}, hit = null;
+    Object.keys(ids).forEach(function(id){ if(!hit && ids[id] && cbSameTeams(ids[id], "", team, "")) hit = id; });
+    return hit;
+  }
+  // Cricbuzz's "results" answer: find every match entry, then keep the last three finished ones
+  function inningsText(inn){
+    if(!inn || inn.runs == null) return "";
+    var w = inn.wickets || 0, o = inn.overs != null ? ' <small>(' + esc(String(inn.overs)) + ' Over)</small>' : "";
+    return inn.runs + (w >= 10 ? " All Out" : "/" + w) + o;
+  }
+  function parseCbResults(j, teamId){
+    var found = [];
+    (function walk(o, d){
+      if(!o || typeof o !== "object" || d > 8) return;
+      if(o.matchInfo && o.matchInfo.team1 && o.matchInfo.team2){ found.push(o); return; }
+      Object.keys(o).forEach(function(k){ walk(o[k], d + 1); });
+    })(j, 0);
+    var rows = found.map(function(x){
+      var mi = x.matchInfo, ms = x.matchScore || {};
+      var ours = String(mi.team1.teamId) === String(teamId) ? "team1" : "team2";
+      var opp = ours === "team1" ? mi.team2 : mi.team1, sc = ms[ours + "Score"] || {};
+      var us = [inningsText(sc.inngs1), inningsText(sc.inngs2)].filter(Boolean).join(" &amp; ");
+      var status = String(mi.status || ""), ourName = String((ours === "team1" ? mi.team1 : mi.team2).teamName || "").toLowerCase();
+      var won = /\bwon\b/i.test(status) ? (ourName && status.toLowerCase().indexOf(ourName) === 0 ? "win" : "loss") : "neutral";
+      return {opp: opp.teamName || opp.teamSName || "", score: us, status: status, res: won, at: +mi.startDate || 0, done: /complete/i.test(String(mi.state || "")) || /\bwon\b|tied|no result|drawn/i.test(status)};
+    }).filter(function(r){ return r.done && r.opp; });
+    rows.sort(function(a, b){ return b.at - a.at; });
+    return rows.slice(0, 3);
+  }
+  async function cbFetchResults(teamId){
+    var c = cbResultsCache[teamId];
+    if(cbResultsLoading[teamId] || (c && Date.now() - c.at < 3 * 3600000)) return;
+    cbResultsLoading[teamId] = true;
+    try{
+      var j = await cbFetch("/teams/v1/" + teamId + "/results");
+      cbResultsCache[teamId] = {at: Date.now(), rows: parseCbResults(j, teamId)};
+    } catch(err){
+      cbResultsCache[teamId] = {at: Date.now() - 3 * 3600000 + 120000, rows: c ? c.rows : null};   // look again in 2 minutes
+    } finally { cbResultsLoading[teamId] = false; }
+  }
+  var DEMO_PREV = [
+    {opp: "Hong Kong", score: '235/2 <small>(50 Over)</small>', status: "Won by 5 wickets", res: "win"},
+    {opp: "Afghanistan A", score: '176/8 <small>(50 Over)</small>', status: "Won by 1 wicket", res: "win"},
+    {opp: "Sri Lanka A", score: '136 All Out <small>(50 Over)</small>', status: "Lost by 7 wickets", res: "loss"}];
+  function prevRowsFor(m, team){
+    if(m.isDemo) return DEMO_PREV;
+    var tid = cbTeamIdFor(m, team), c = tid && cbResultsCache[tid];
+    return c && c.rows && c.rows.length ? c.rows : null;
+  }
+  function ixShortResult(r){
+    var t = String(r.status || ""), mt = t.match(/\b(won|lost)\s+by\s+(.+)$/i);
+    if(mt) return (r.res === "loss" ? "Lost" : "Won") + " by " + mt[2];
+    return t || "—";
+  }
+  function breakPrevHTML(m, idx){
+    var team = [m.teamA, m.teamB][idx % 2], rows = prevRowsFor(m, team) || [];
+    var body = rows.map(function(r){
+      return '<tr><td class="l">' + esc(r.opp) + '</td><td class="sc">' + (r.score || "—") + '</td><td class="rs ' + (r.res === "loss" ? "lost" : r.res === "neutral" ? "neutral" : "") + '">' + esc(ixShortResult(r)) + '</td></tr>';
+    }).join("");
+    return ixHead("neutral", "Last " + rows.length + " results", team + " — previous matches", "", ixBadge(m, team)) +
+      '<div class="ix-wrap"><table class="ix-wide"><tr><th>OPPONENT</th><th>' + esc(team.toUpperCase()) + '</th><th>RESULT</th></tr>' + body + '</table></div>' +
+      '<div class="ix-hint">Press V again for ' + esc([m.teamA, m.teamB][(idx + 1) % 2]) + '</div>';
+  }
+
+  function ixPointGroups(m){
+    var cbId = cbIdFor[m.cricapiId], ser = cbId && cbSeriesOf[cbId], c = ser && cbPointsCache[ser.id];
+    if(!m.isDemo && c && c.groups && c.groups.length){
+      var gs = c.groups.slice().sort(function(a, b){
+        function hit(g){ return g.rows.some(function(r){ return cbTeamKey(r.team) === cbTeamKey(m.teamA) || cbTeamKey(r.team) === cbTeamKey(m.teamB); }); }
+        return hit(b) - hit(a);
+      });
+      return {title: ser.name, groups: gs.slice(0, 2)};
+    }
+    var src = POINTS[m.comp];
+    return src ? {title: m.comp, groups: [{name: "", rows: src}]} : null;
+  }
+  function breakPointsHTML(m){
+    var pg = ixPointGroups(m), many = pg.groups.length > 1;
+    var out = ixHead("neutral", pg.title || "Tournament", "Points table", "", "");
+    pg.groups.forEach(function(g){
+      var rows = g.rows.slice(0, many ? 5 : 8).map(function(r, i){
+        var mine = cbTeamKey(r.team) === cbTeamKey(m.teamA) || cbTeamKey(r.team) === cbTeamKey(m.teamB);
+        return '<tr class="' + (mine ? 'me' : '') + '"><td class="pos">' + (i + 1) + '</td><td class="l">' + esc(r.team) + '</td><td>' + r.p + '</td><td class="w">' + r.w + '</td><td class="lo">' + r.l + '</td><td class="pts">' + r.pts + '</td><td>' + esc(String(r.nrr)) + '</td></tr>';
+      }).join("");
+      out += (g.name ? '<div class="ix-grp">' + esc(g.name) + '</div>' : '') +
+        '<div class="ix-wrap"><table class="ix-wide"><tr><th>#</th><th>TEAM</th><th>M</th><th>W</th><th>L</th><th>PTS</th><th>NRR</th></tr>' + rows + '</table></div>';
+    });
+    return out;
+  }
+
+  function initialsOf(n){ var p = String(n || "").trim().split(/\s+/); return ((p[0] || "")[0] || "") + (p.length > 1 ? p[p.length - 1][0] : ""); }
+  function breakXIHTML(m, idx){
+    var sq = matchSquads(m), first = m.battingNow || m.teamA, teams = [first, otherTeam(m, first)];
+    var team = teams[idx % 2], list = sq[team] || [];
+    var cards = list.map(function(p, i){
+      var cap = /(^|\W)c(\W|$)/i.test(p.tag || ""), role = p.role || (/wk/i.test(p.tag || "") ? "Wicketkeeper" : "");
+      return '<div class="xi-card"><span class="xi-no">' + (i + 1) + '</span>' + (cap ? '<span class="xi-c">C</span>' : '') +
+        '<div class="xi-av"><i>' + esc(initialsOf(p.name)) + '</i></div><div class="xi-name">' + esc(p.name) + '</div><div class="xi-role">' + esc(role) + '</div></div>';
+    }).join("") || '<div class="ix-hint">Squad not announced yet</div>';
+    return ixHead("neutral", (m._xi || !m.squads ? "Playing XI" : "Squad") + " · vs " + otherTeam(m, team), team, "", ixBadge(m, team)) +
+      '<div class="xi-grid">' + cards + '</div><div class="ix-hint">Press X again for ' + esc(teams[(idx + 1) % 2]) + '</div>';
+  }
+
+  // a key press: show it, press again for the other team (or to close), Esc/click closes
+  function manualInfo(type){
+    if(activeSport !== "cricket"){ showToast("Switch to the Cricket tab to show this."); return; }
+    var open = !$("interstitial").hidden && ixCur === type;
+    if(open){
+      if(type === "points" || ixIdx >= 1){ ixIdx = 0; hideBreak(); return; }
+      ixIdx = 1;
+    } else ixIdx = 0;
+    ixWant = type;
+    var m = findActiveMatch(), idx = ixIdx;
+    if(type === "prev" && !prevRowsFor(m, [m.teamA, m.teamB][idx])){
+      var team = [m.teamA, m.teamB][idx], tid = cbTeamIdFor(m, team);
+      if(!tid){ showToast("Previous matches need the Cricbuzz feed for this match."); return; }
+      showToast("Loading " + team + "'s previous matches…");
+      cbFetchResults(tid).then(function(){
+        if(ixWant === "prev" && ixIdx === idx && !showBreak("prev", IX_HOLD_MS)) showToast("No finished matches found for " + team + ".");
+      });
+      return;
+    }
+    if(!showBreak(type, IX_HOLD_MS)) showToast(BREAK_HINT[type] || BREAK_LABEL[type] + " isn't available for this match yet.");
   }
 
   function breakInnings(m){
@@ -4624,7 +4792,7 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function(){ el.hidden = true; }, 3500);
   }
-  var BREAK_LABEL = {scorecard:"The full scorecard", squads:"The team sheet", summary:"The match summary", chart:"The run-rate chart", result:"The result screen"};
+  var BREAK_LABEL = {points:"The points table", xi:"The playing XI", prev:"Previous matches", scorecard:"The full scorecard", squads:"The team sheet", summary:"The match summary", chart:"The run-rate chart", result:"The result screen"};
   var BREAK_HINT = {chart:"The run-rate chart needs a couple of finished overs first.", result:"The result screen shows once the match has finished."};
 
   // physical key ("KeyS") so shortcuts work on any keyboard layout (Hindi, Caps Lock, ...)
@@ -4640,12 +4808,15 @@
     return !SCORER_MODE && !drawer.classList.contains("open") ? false : true;
   }
 
-  function showBreak(type){
+  function showBreak(type, holdMs){
     if(activeSport !== "cricket") return false;
     var m = findActiveMatch();
     if(!breakAvailable(type, m)) return false;
     $("ixContent").innerHTML = type === "scorecard" ? breakScorecardHTML(m) : type === "squads" ? breakSquadsHTML(m) :
+      type === "points" ? breakPointsHTML(m) : type === "xi" ? breakXIHTML(m, ixIdx) : type === "prev" ? breakPrevHTML(m, ixIdx) :
       type === "chart" ? breakChartHTML(m) : type === "result" ? breakResultHTML(m) : breakSummaryHTML(m);
+    ixCur = type;
+    var hold = holdMs || BREAK_SHOW_MS;
     var el = $("interstitial");
     el.hidden = false;
     fitBreakPanel();
@@ -4655,10 +4826,10 @@
     var bar = $("ixProgress");
     bar.style.animation = "none";
     void bar.offsetWidth;
-    bar.style.animation = "ix-progress " + BREAK_SHOW_MS + "ms linear forwards";
+    bar.style.animation = "ix-progress " + hold + "ms linear forwards";
     clearTimeout(breakTimer);
     clearTimeout(breakHideTimer);
-    breakHideTimer = setTimeout(hideBreak, BREAK_SHOW_MS);
+    breakHideTimer = setTimeout(hideBreak, hold);
     return true;
   }
 
@@ -4666,6 +4837,7 @@
     var el = $("interstitial");
     clearTimeout(breakHideTimer);
     if(el.hidden) return;
+    ixCur = "";
     el.classList.remove("ix-in");
     el.classList.add("ix-out");
     setTimeout(function(){ el.hidden = true; el.classList.remove("ix-out"); }, 400);
@@ -4709,12 +4881,16 @@
   $("breakScoreBtn").addEventListener("click", function(){ manualBreak("scorecard", "The full scorecard"); });
   $("breakTeamsBtn").addEventListener("click", function(){ manualBreak("squads", "The team sheet"); });
   $("breakSummaryBtn").addEventListener("click", function(){ manualBreak("summary", "The summary"); });
+  [["infoPointsBtn", "points"], ["infoXiBtn", "xi"], ["infoPrevBtn", "prev"]].forEach(function(b){
+    $(b[0]).addEventListener("click", function(){ closeDrawer(); manualInfo(b[1]); });
+  });
   document.addEventListener("keydown", function(e){
     if(SCORER_MODE || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     if(typingInField(e)) return;
     var k = pressedKey(e);
     if(k === "p"){ togglePoll(); return; }
     if(k === "c"){ togglePrematch(); return; }
+    if(k === "b" || k === "x" || k === "v"){ manualInfo(k === "b" ? "points" : k === "x" ? "xi" : "prev"); return; }
     var type = k === "s" ? "scorecard" : k === "t" ? "squads" : k === "m" ? "summary" : k === "r" ? "chart" : k === "e" ? "result" : null;
     if(e.key === "Escape"){ hideBreak(); hidePrematch(); var am0 = findActiveMatch(); if(am0) tossDismissed[am0.id] = true; tossPreviewUntil = 0; rainUi.previewUntil = 0; updateTossScreen(am0); updateRainFx(am0); }
     else if(type){
