@@ -1317,8 +1317,21 @@
   .xi-card{position:relative;border-radius:12px;overflow:hidden;background:linear-gradient(#5aa7ff,#2d6fd6);border:2px solid rgba(255,255,255,.55);text-align:center;font-family:"Teko",sans-serif;}
   .xi-no{position:absolute;left:0;top:0;width:34px;height:34px;display:flex;align-items:center;justify-content:center;background:#ffd54a;color:#10204a;font-size:24px;font-weight:700;border-radius:0 0 12px 0;z-index:2;}
   .xi-c{position:absolute;right:6px;top:6px;width:30px;height:30px;border-radius:7px;background:#d4202f;color:#fff;font-size:21px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid #fff;z-index:2;}
-  .xi-av{height:92px;display:flex;align-items:flex-end;justify-content:center;}
-  .xi-av i{display:block;width:74px;height:74px;border-radius:50% 50% 0 0;background:linear-gradient(#e9f2ff,#9fc4f5);color:#12306b;font-style:normal;font-size:34px;font-weight:700;line-height:80px;}
+  .xi-av{position:relative;height:112px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;
+    background:radial-gradient(ellipse 60% 70% at 50% 85%,rgba(255,255,255,.55),rgba(255,255,255,0) 70%);}
+  .xi-av::before{content:"";position:absolute;left:50%;top:-30%;width:160%;height:160%;margin-left:-80%;pointer-events:none;
+    background:conic-gradient(from 0deg at 50% 100%,rgba(255,255,255,0) 0 40%,rgba(255,255,255,.28) 47%,rgba(255,255,255,0) 54% 100%);animation:xi-rays 6s ease-in-out infinite alternate;}
+  @keyframes xi-rays{from{transform:rotate(-14deg);}to{transform:rotate(14deg);}}
+  .xi-av img{position:relative;height:108px;width:auto;display:block;transform-origin:50% 100%;animation:xi-idle 3s ease-in-out infinite;animation-delay:calc(var(--i) * -.37s);}
+  .xi-card.flip .xi-av img{transform:scaleX(-1);animation-name:xi-idle-f;}
+  @keyframes xi-idle{0%,100%{transform:translateY(0) scale(1);}50%{transform:translateY(-3px) scale(1.03);}}
+  @keyframes xi-idle-f{0%,100%{transform:scaleX(-1) translateY(0) scale(1);}50%{transform:scaleX(-1) translateY(-3px) scale(1.03);}}
+  .xi-card{animation:xi-drop .55s cubic-bezier(.2,1.2,.3,1) both;animation-delay:calc(var(--i) * 70ms);}
+  @keyframes xi-drop{from{opacity:0;transform:translateY(-26px) scale(.9);}to{opacity:1;transform:none;}}
+  .xi-card.cap{box-shadow:0 0 0 2px #ffd54a,0 0 18px rgba(255,213,74,.65);}
+  .xi-card::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.35) 50%,transparent 60%);background-size:300% 100%;background-position:130% 0;animation:xi-shine 5s linear infinite;animation-delay:calc(var(--i) * .25s);}
+  @keyframes xi-shine{0%{background-position:130% 0;}30%,100%{background-position:-60% 0;}}
+  @media (prefers-reduced-motion: reduce){ .xi-card,.xi-av img,.xi-av::before,.xi-card::after{animation:none !important;} }
   .xi-name{background:#0f2a6e;color:#fff;font-size:24px;font-weight:700;line-height:.95;padding:6px 4px;min-height:52px;display:flex;align-items:center;justify-content:center;text-transform:none;}
   .xi-role{background:#ffd54a;color:#10204a;font-size:17px;font-weight:700;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .ix-hint{font-family:"Work Sans",sans-serif;font-size:12px;color:rgba(255,255,255,.6);text-align:center;padding:0 0 10px;}
@@ -4711,8 +4724,9 @@
     var team = teams[idx % 2], list = sq[team] || [];
     var cards = list.map(function(p, i){
       var cap = /(^|\W)c(\W|$)/i.test(p.tag || ""), role = p.role || (/wk/i.test(p.tag || "") ? "Wicketkeeper" : "");
-      return '<div class="xi-card"><span class="xi-no">' + (i + 1) + '</span>' + (cap ? '<span class="xi-c">C</span>' : '') +
-        '<div class="xi-av"><i>' + esc(initialsOf(p.name)) + '</i></div><div class="xi-name">' + esc(p.name) + '</div><div class="xi-role">' + esc(role) + '</div></div>';
+      var bowl = /bowl/i.test(role) && !/all/i.test(role);
+      return '<div class="xi-card' + (cap ? ' cap' : '') + (i % 2 ? ' flip' : '') + '" style="--i:' + i + '"><span class="xi-no">' + (i + 1) + '</span>' + (cap ? '<span class="xi-c">C</span>' : '') +
+        '<div class="xi-av"><img alt="" src="' + (bowl ? AVATAR_BOWLER : AVATAR_BATTER) + '"></div><div class="xi-name">' + esc(p.name) + '</div><div class="xi-role">' + esc(role) + '</div></div>';
     }).join("") || '<div class="ix-hint">Squad not announced yet</div>';
     return ixHead("neutral", (m._xi || !m.squads ? "Playing XI" : "Squad") + " · vs " + otherTeam(m, team), team, "", ixBadge(m, team)) +
       '<div class="xi-grid">' + cards + '</div><div class="ix-hint">Press X again for ' + esc(teams[(idx + 1) % 2]) + '</div>';
