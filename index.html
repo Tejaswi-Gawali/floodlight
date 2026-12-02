@@ -2285,6 +2285,7 @@
     <button class="btn secondary" id="seDisconnectBtn">Disconnect</button>
   </div>
   <div class="status-note" id="seNote">Not connected — type names by hand, or connect StreamElements.</div>
+  <div class="status-note" id="seBackupNote"></div>
   <div class="se-log" id="seLog" hidden></div>
   <p style="font-size:12px;margin-top:6px;">To test: in StreamElements open <b>Activity feed</b> and use <b>Emulate → Subscriber</b>. If the test name appears on screen, everything works. Real YouTube subscribers only come through when their subscriptions are public.</p>
 
@@ -6637,6 +6638,48 @@
     setSeNote("Not connected — type names by hand, or connect StreamElements.");
   }
 
+  /* ---- backup check: every 20 s ask StreamElements' activity list directly, so a dropped live connection can't hide a subscriber ---- */
+  var seRestAfter = Date.now() - 120000, seRestBusy = false, seRestBad = 0;
+  function seChannelId(tok){
+    try{
+      var part = String(tok).split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+      while(part.length % 4) part += "=";
+      var j = JSON.parse(atob(part));
+      return j.channel_id || j.channelId || j.channel || "";
+    } catch(e){ return ""; }
+  }
+  async function seRestPoll(){
+    if(!seWanted || !seToken || seRestBusy || SCORER_MODE) return;
+    var cid = seChannelId(seToken), note = $("seBackupNote");
+    if(!cid){ if(note) note.textContent = "Backup check: couldn't read the channel from this token (live connection still works)."; return; }
+    seRestBusy = true;
+    var startedAt = Date.now();
+    try{
+      var base = "https://api.streamelements.com/kappa/v2/activities/" + encodeURIComponent(cid) + "?limit=25&after=" +
+        encodeURIComponent(new Date(seRestAfter).toISOString()) + "&before=" + encodeURIComponent(new Date(startedAt + 60000).toISOString());
+      var res = await fetchT(base + "&types=follow&types=subscriber&types=sponsor", {headers: {Authorization: "Bearer " + seToken}}, 10000);
+      // if the type filter isn't accepted, ask for everything: other event kinds are ignored on this side anyway
+      if(res.status === 400 || res.status === 422) res = await fetchT(base, {headers: {Authorization: "Bearer " + seToken}}, 10000);
+      if(res.status === 401 || res.status === 403){
+        if(note) note.textContent = "Backup check: StreamElements says the token isn't allowed (" + res.status + "). Paste a fresh JWT token.";
+        seRestBad++;
+        return;
+      }
+      if(!res.ok) throw new Error("HTTP " + res.status);
+      var list = await res.json();
+      if(!Array.isArray(list)) list = list && (list.docs || list.activities) || [];
+      list.sort(function(a, b){ return Date.parse(a.createdAt) - Date.parse(b.createdAt); });
+      list.forEach(handleSeActivity);                      // already-shown ones are skipped by id
+      seRestAfter = startedAt - 60000;                     // overlap a minute so nothing slips between checks
+      seRestBad = 0;
+      if(note) note.textContent = "Backup check OK · last " + new Date().toLocaleTimeString() + " · " + list.length + " in the last minutes";
+    } catch(err){
+      seRestBad++;
+      if(note) note.textContent = "Backup check couldn't reach StreamElements (" + (err && err.message || "network") + ") — trying again.";
+    } finally { seRestBusy = false; }
+  }
+  setInterval(seRestPoll, 20000);
+
   if(!SCORER_MODE){
     var savedSeToken = "";
     try { savedSeToken = localStorage.getItem("floodlight_se_token") || ""; } catch(err){}
@@ -6644,7 +6687,8 @@
       var t = $("seTokenInput").value.replace(/^\s*bearer\s+/i, "").replace(/["'\s]/g, "");
       if(!t){ setSeNote("Paste your StreamElements JWT token first.", "err"); return; }
       seDisconnect(false);
-      seToken = t; seWanted = true; seRetry = 0;
+      seToken = t; seWanted = true; seRetry = 0; seRestAfter = Date.now() - 120000;
+      setTimeout(seRestPoll, 2500);
       try { localStorage.setItem("floodlight_se_token", t); } catch(err){}
       seConnect();
     });
@@ -6653,6 +6697,7 @@
       $("seTokenInput").value = savedSeToken;
       seToken = savedSeToken; seWanted = true;
       seConnect();
+      setTimeout(seRestPoll, 4000);
     }
   }
 
