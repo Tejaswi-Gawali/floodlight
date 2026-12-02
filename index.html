@@ -1328,6 +1328,12 @@
   @keyframes xi-idle-f{0%,100%{transform:scaleX(-1) translateY(0) scale(1);}50%{transform:scaleX(-1) translateY(-3px) scale(1.03);}}
   .xi-card{animation:xi-drop .55s cubic-bezier(.2,1.2,.3,1) both;animation-delay:calc(var(--i) * 70ms);}
   @keyframes xi-drop{from{opacity:0;transform:translateY(-26px) scale(.9);}to{opacity:1;transform:none;}}
+  .xi-av img.real{height:100%;width:100%;object-fit:cover;object-position:center 12%;animation:none !important;transform:none !important;}
+  .xi-av.has-photo::before{display:none;}
+  .xi-credit{font-family:"Work Sans",sans-serif;font-size:11px;color:rgba(255,255,255,.55);text-align:center;padding:0 0 8px;}
+  .ph-list{font-size:12px;line-height:1.5;margin:6px 0;max-height:150px;overflow:auto;}
+  .ph-list div{display:flex;gap:8px;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.1);padding:2px 0;}
+  .ph-list button{background:none;border:0;color:#ff9a9a;cursor:pointer;}
   .xi-card.cap{box-shadow:0 0 0 2px #ffd54a,0 0 18px rgba(255,213,74,.65);}
   .xi-card::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.35) 50%,transparent 60%);background-size:300% 100%;background-position:130% 0;animation:xi-shine 5s linear infinite;animation-delay:calc(var(--i) * .25s);}
   @keyframes xi-shine{0%{background-position:130% 0;}30%,100%{background-position:-60% 0;}}
@@ -2307,6 +2313,19 @@
     <button class="btn secondary" id="infoPrevBtn">Previous (V)</button>
   </div>
   <div class="status-note" id="breakNote"></div>
+
+  <hr class="divider">
+
+  <h3>Player photos</h3>
+  <p>The playing-XI screen (key <b>X</b>) can show real faces. <b>Only use photos you have the right to use</b> (your own, or from the team or board's media page). Pick the player's full name exactly as it shows on the card, attach the picture and save. It is kept only in this browser.</p>
+  <label style="display:flex;gap:8px;align-items:center;margin-bottom:8px;"><input type="checkbox" id="photoAuto" checked> Also look up free-licence photos on Wikipedia / Wikimedia Commons (credit shown on the screen)</label>
+  <div class="btn-row" style="align-items:center;">
+    <input class="field-input" id="photoName" placeholder="Player name, e.g. Jos Buttler" style="flex:2;">
+    <input id="photoFile" type="file" accept="image/*" style="flex:2;font-size:12px;">
+    <button class="btn secondary" id="photoSaveBtn">Save photo</button>
+  </div>
+  <div class="ph-list" id="photoList"></div>
+  <div class="status-note" id="photoNote"></div>
 
   <hr class="divider">
 
@@ -4726,10 +4745,114 @@
       var cap = /(^|\W)c(\W|$)/i.test(p.tag || ""), role = p.role || (/wk/i.test(p.tag || "") ? "Wicketkeeper" : "");
       var bowl = /bowl/i.test(role) && !/all/i.test(role);
       return '<div class="xi-card' + (cap ? ' cap' : '') + (i % 2 ? ' flip' : '') + '" style="--i:' + i + '"><span class="xi-no">' + (i + 1) + '</span>' + (cap ? '<span class="xi-c">C</span>' : '') +
-        '<div class="xi-av"><img alt="" src="' + (bowl ? AVATAR_BOWLER : AVATAR_BATTER) + '"></div><div class="xi-name">' + esc(p.name) + '</div><div class="xi-role">' + esc(role) + '</div></div>';
+        '<div class="xi-av"><img alt="" data-pn="' + esc(p.name) + '" src="' + (bowl ? AVATAR_BOWLER : AVATAR_BATTER) + '"></div><div class="xi-name">' + esc(p.name) + '</div><div class="xi-role">' + esc(role) + '</div></div>';
     }).join("") || '<div class="ix-hint">Squad not announced yet</div>';
     return ixHead("neutral", (m._xi || !m.squads ? "Playing XI" : "Squad") + " · vs " + otherTeam(m, team), team, "", ixBadge(m, team)) +
-      '<div class="xi-grid">' + cards + '</div><div class="ix-hint">Press X again for ' + esc(teams[(idx + 1) % 2]) + '</div>';
+      '<div class="xi-grid">' + cards + '</div><div class="xi-credit" id="ixCredit"></div><div class="ix-hint">Press X again for ' + esc(teams[(idx + 1) % 2]) + '</div>';
+  }
+
+  /* ---------- player photos: your own uploads, plus free-licence photos from Wikipedia / Wikimedia Commons ---------- */
+  var PHOTO_OWN = {}, PHOTO_WIKI = {}, photoAuto = true, photoQ = [], photoRun = false, photoTried = {};
+  try{
+    PHOTO_OWN = JSON.parse(localStorage.getItem("floodlight_photos_own") || "{}") || {};
+    PHOTO_WIKI = JSON.parse(localStorage.getItem("floodlight_photos_wiki") || "{}") || {};
+    photoAuto = localStorage.getItem("floodlight_photos_auto") !== "0";
+  } catch(e){}
+  function pkey(n){ return String(n || "").toLowerCase().replace(/[^a-z]/g, ""); }
+  function savePhotos(){
+    try{ localStorage.setItem("floodlight_photos_own", JSON.stringify(PHOTO_OWN)); localStorage.setItem("floodlight_photos_wiki", JSON.stringify(PHOTO_WIKI)); } catch(e){}
+  }
+  function stripHtml(h){ var d = document.createElement("div"); d.innerHTML = String(h || ""); return (d.textContent || "").replace(/\s+/g, " ").trim(); }
+  // shrink a picture to a small face-sized JPEG so it stays light in the browser's storage
+  function shrinkImage(blob, size){
+    return createImageBitmap(blob).then(function(bm){
+      var sc = Math.min(1, size / Math.min(bm.width, bm.height)), c = document.createElement("canvas");
+      c.width = Math.round(bm.width * sc); c.height = Math.round(bm.height * sc);
+      c.getContext("2d").drawImage(bm, 0, 0, c.width, c.height);
+      return c.toDataURL("image/jpeg", 0.85);
+    });
+  }
+  async function wikiLookup(name){
+    var api = "https://en.wikipedia.org/w/api.php?format=json&origin=*&action=query&redirects=1";
+    var j = await (await fetchT(api + "&generator=search&gsrlimit=4&gsrsearch=" + encodeURIComponent(name + " cricketer") +
+      "&prop=pageimages|description&piprop=thumbnail|name&pithumbsize=360&pilicense=free")).json();
+    var pages = Object.keys((j.query && j.query.pages) || {}).map(function(k){ return j.query.pages[k]; });
+    var nt = String(name).trim().toLowerCase().split(/\s+/), last = nt[nt.length - 1].replace(/[^a-z]/g, ""), first = nt[0][0];
+    var hit = pages.filter(function(pg){
+      var tt = String(pg.title || "").toLowerCase().split(/\s+/);
+      return pg.thumbnail && pg.pageimage && /cricket/i.test(pg.description || "") && tt.indexOf(last) > -1 && tt[0][0] === first &&
+        String(pg.thumbnail.source).indexOf("/wikipedia/commons/") > -1;
+    })[0];
+    if(!hit) return null;
+    var j2 = await (await fetchT(api + "&titles=" + encodeURIComponent("File:" + hit.pageimage) + "&prop=imageinfo&iiprop=extmetadata")).json();
+    var pg2 = j2.query && j2.query.pages && j2.query.pages[Object.keys(j2.query.pages)[0]];
+    var md = pg2 && pg2.imageinfo && pg2.imageinfo[0] && pg2.imageinfo[0].extmetadata || {};
+    var lic = stripHtml(md.LicenseShortName && md.LicenseShortName.value), by = stripHtml(md.Artist && md.Artist.value);
+    if(!/^(CC|public domain|PD|GFDL)/i.test(lic)) return null;                    // only freely reusable licences
+    var u = hit.thumbnail.source;
+    try{ u = await shrinkImage(await (await fetchT(u)).blob(), 240); } catch(e){}
+    return {u: u, by: by || "Wikimedia Commons contributor", lic: lic, page: hit.title, t: Date.now()};
+  }
+  async function photoWorker(){
+    if(photoRun) return;
+    photoRun = true;
+    while(photoQ.length){
+      var n = photoQ.shift(), k = pkey(n);
+      try{
+        var r = await wikiLookup(n);
+        PHOTO_WIKI[k] = r || {u: "", t: Date.now()};
+        savePhotos();
+      } catch(e){ photoTried[k] = Date.now(); }
+      if(ixCur === "xi") ixPaintPhotos(true);
+    }
+    photoRun = false;
+  }
+  function photoUrl(n){
+    var k = pkey(n), o = PHOTO_OWN[k], w = PHOTO_WIKI[k];
+    return o ? {u: o, own: true} : w && w.u ? {u: w.u, own: false} : null;
+  }
+  function ixPaintPhotos(noQueue){
+    var m = findActiveMatch(), shown = 0;
+    [].forEach.call(document.querySelectorAll("#ixContent .xi-av img[data-pn]"), function(im){
+      var n = im.dataset.pn, ph = photoUrl(n), k = pkey(n), w = PHOTO_WIKI[k];
+      if(ph){
+        if(im.getAttribute("src") !== ph.u) im.src = ph.u;
+        im.classList.add("real"); im.parentNode.classList.add("has-photo");
+        if(!ph.own) shown++;
+      } else if(!noQueue && photoAuto && m && !m.isDemo && !(w && w.t && Date.now() - w.t < 7 * 86400000) && !(photoTried[k] && Date.now() - photoTried[k] < 600000) && photoQ.indexOf(n) < 0){
+        photoQ.push(n);
+      }
+    });
+    var cr = $("ixCredit"); if(cr) cr.textContent = shown ? "Photos: Wikimedia Commons, free licences (credits in Settings → Player photos)" : "";
+    if(photoQ.length) photoWorker();
+  }
+  function renderPhotoList(){
+    var el = $("photoList"); if(!el) return;
+    var rows = Object.keys(PHOTO_OWN).map(function(k){ return '<div><span>' + esc(k) + ' — your photo</span><button data-own="' + esc(k) + '">remove</button></div>'; });
+    Object.keys(PHOTO_WIKI).filter(function(k){ return PHOTO_WIKI[k].u; }).forEach(function(k){
+      var w = PHOTO_WIKI[k]; rows.push('<div><span>' + esc(w.page || k) + ' — ' + esc(w.by) + ', ' + esc(w.lic) + ' (Wikimedia Commons)</span><button data-wiki="' + esc(k) + '">remove</button></div>');
+    });
+    el.innerHTML = rows.join("") || '<div style="color:var(--text-faint);">No photos saved yet.</div>';
+  }
+  function setupPhotoSettings(){
+    if(!$("photoSaveBtn")) return;
+    $("photoAuto").checked = photoAuto;
+    $("photoAuto").addEventListener("change", function(){ photoAuto = this.checked; try{ localStorage.setItem("floodlight_photos_auto", photoAuto ? "1" : "0"); } catch(e){} });
+    $("photoSaveBtn").addEventListener("click", function(){
+      var name = $("photoName").value.trim(), f = $("photoFile").files[0], note = $("photoNote");
+      if(!name || !f){ note.textContent = "Type the player's name and choose a picture first."; return; }
+      shrinkImage(f, 240).then(function(d){
+        PHOTO_OWN[pkey(name)] = d; savePhotos(); renderPhotoList();
+        note.textContent = "Saved for " + name + ". Press X to see it."; $("photoName").value = ""; $("photoFile").value = "";
+      }, function(){ note.textContent = "That file couldn't be read as a picture."; });
+    });
+    $("photoList").addEventListener("click", function(e){
+      var o = e.target.getAttribute && e.target.getAttribute("data-own"), w = e.target.getAttribute && e.target.getAttribute("data-wiki");
+      if(o) delete PHOTO_OWN[o];
+      if(w) PHOTO_WIKI[w] = {u: "", t: Date.now() + 365 * 86400000};              // removed: don't look it up again
+      if(o || w){ savePhotos(); renderPhotoList(); }
+    });
+    renderPhotoList();
   }
 
   // a key press: show it, press again for the other team (or to close), Esc/click closes
@@ -4830,6 +4953,7 @@
       type === "points" ? breakPointsHTML(m) : type === "xi" ? breakXIHTML(m, ixIdx) : type === "prev" ? breakPrevHTML(m, ixIdx) :
       type === "chart" ? breakChartHTML(m) : type === "result" ? breakResultHTML(m) : breakSummaryHTML(m);
     ixCur = type;
+    if(type === "xi") ixPaintPhotos();
     var hold = holdMs || BREAK_SHOW_MS;
     var el = $("interstitial");
     el.hidden = false;
@@ -6271,6 +6395,7 @@
     }
     $("subShowBtn").addEventListener("click", showTyped);
     $("goalTarget").value = subGoal.goal || ""; $("goalNow").value = subGoal.goal ? subGoal.count : "";
+    setupPhotoSettings();
     $("ambientToggle").checked = ambientOn;
     $("ambientToggle").addEventListener("change", function(){ ambientOn = this.checked; try { localStorage.setItem("floodlight_ambient", ambientOn ? "1" : "0"); } catch(e){} applyAmbient(); });
     $("goalSaveBtn").addEventListener("click", function(){
