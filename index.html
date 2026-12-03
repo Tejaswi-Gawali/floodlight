@@ -2395,6 +2395,14 @@
 
   <hr class="divider">
 
+  <h3>Move settings to another address</h3>
+  <p>Settings live only in the browser and website address where you typed them. To copy them to another copy of this site (for example a second GitHub address), press <b>Make code</b> here, copy the code, open the other address, paste it in the box and press <b>Load code</b>. It carries your Cricbuzz keys, StreamElements token, goal bar, channel name and your own player photos. <b>The code contains your keys: never post it anywhere public.</b></p>
+  <div class="btn-row"><button class="btn secondary" id="xferMakeBtn">Make code</button><button class="btn secondary" id="xferLoadBtn">Load code</button></div>
+  <textarea class="field-input" id="xferBox" rows="3" placeholder="Code appears here, or paste a code to load it" style="width:100%;margin-top:8px;font-size:11px;"></textarea>
+  <div class="status-note" id="xferNote"></div>
+
+  <hr class="divider">
+
   <h3>Ambient motion</h3>
   <p>Keeps the screen alive between balls: slow light beams over the stadium, a soft shimmer on the scoreboard, a rotating info line (partnership, projected score, last wicket…) and a "last 5 overs" lower-third every few minutes. Switch it off if you prefer a calmer screen.</p>
   <label style="display:flex;gap:8px;align-items:center;margin-bottom:14px;"><input type="checkbox" id="ambientToggle" checked> Ambient motion on</label>
@@ -4992,7 +5000,33 @@
     setTimeout(photoAutoTick, 25000);
     setInterval(photoAutoTick, 30 * 60000);
   }
+  var XFER_KEYS = ["floodlight_rapidapi_key", "floodlight_cricapi_key", "floodlight_se_token", "floodlight_subgoal", "floodlight_sound", "floodlight_like",
+    "floodlight_breaks", "floodlight_ambient", "floodlight_channel", "floodlight_photos_own", "floodlight_photos_auto", "floodlight_mic"];
+  function setupTransfer(){
+    if(!$("xferMakeBtn")) return;
+    $("xferMakeBtn").addEventListener("click", function(){
+      var o = {v: 1, d: {}};
+      try{ XFER_KEYS.forEach(function(k){ var v = localStorage.getItem(k); if(v != null) o.d[k] = v; }); } catch(e){}
+      var n = Object.keys(o.d).length;
+      if(!n){ $("xferNote").textContent = "Nothing saved in this browser yet."; return; }
+      try{ $("xferBox").value = "FL1:" + btoa(unescape(encodeURIComponent(JSON.stringify(o)))); } catch(e){ $("xferNote").textContent = "Couldn't make a code."; return; }
+      $("xferBox").select();
+      $("xferNote").textContent = n + " settings in the code. Copy it (Ctrl+C), then paste it on the other address. Keep it private.";
+    });
+    $("xferLoadBtn").addEventListener("click", function(){
+      var raw = $("xferBox").value.trim().replace(/^FL1:/, "");
+      try{
+        var o = JSON.parse(decodeURIComponent(escape(atob(raw))));
+        if(!o || o.v !== 1 || !o.d) throw new Error("bad");
+        var n = 0;
+        Object.keys(o.d).forEach(function(k){ if(XFER_KEYS.indexOf(k) > -1 && typeof o.d[k] === "string"){ localStorage.setItem(k, o.d[k]); n++; } });
+        $("xferNote").textContent = n + " settings loaded. Reloading…";
+        setTimeout(function(){ location.reload(); }, 900);
+      } catch(e){ $("xferNote").textContent = "That code isn't valid. Make a fresh one on the other address and paste all of it."; }
+    });
+  }
   function setupPhotoSettings(){
+    setupTransfer();
     if(!$("photoSaveBtn")) return;
     $("photoAuto").checked = photoAuto;
     $("photoAuto").addEventListener("change", function(){ photoAuto = this.checked; try{ localStorage.setItem("floodlight_photos_auto", photoAuto ? "1" : "0"); } catch(e){} });
