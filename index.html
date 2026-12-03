@@ -6277,6 +6277,15 @@
 
   /* ---------------- toss screen, rain delay, break badge, batter/bowler extras ---------------- */
   var tossDismissed = {}, tossUi = {id: null, landedAt: 0, revealTimer: null}, tossPreviewUntil = 0;
+  // the toss screen is a moment, not a place to stay: about 22 s once the result is known, once per match (remembered across reloads)
+  var TOSS_SHOW_MS = 22000, TOSS_WAIT_MS = 60000, tossPend = {}, tossSeen = {};
+  try{ tossSeen = JSON.parse(localStorage.getItem("floodlight_toss_seen") || "{}") || {}; } catch(e){}
+  function saveTossSeen(){
+    try{
+      Object.keys(tossSeen).forEach(function(k){ if(Date.now() - tossSeen[k].at > 3 * 86400000) delete tossSeen[k]; });
+      localStorage.setItem("floodlight_toss_seen", JSON.stringify(tossSeen));
+    } catch(e){}
+  }
   function tossInfo(m){
     var t = m && m._toss;
     if(t && t.winner) return {winner: t.winner, bat: /bat/i.test(t.decision || "")};
@@ -6289,9 +6298,18 @@
   }
   function updateTossScreen(m){
     var el = $("tossScreen");
-    if(!el || SCORER_MODE || !tossUi || !tossDismissed) return;      // the first draw happens before these are set up
+    if(!el || SCORER_MODE || !tossUi || !tossDismissed || !tossSeen) return;      // the first draw happens before these are set up
     var preview = Date.now() < tossPreviewUntil;
     var on = !!m && ((preview) || (!m.isDemo && !m.finished && /toss/i.test(m._state || "") && !tossDismissed[m.id])) && !prematchVisible();
+    if(on && !preview){
+      var inf0 = tossInfo(m), rec = tossSeen[m.id];
+      if(inf0 && !rec){ rec = tossSeen[m.id] = {at: Date.now()}; saveTossSeen(); }
+      if(rec && Date.now() - rec.at > TOSS_SHOW_MS){ tossDismissed[m.id] = true; on = false; }          // shown long enough: back to the scoreboard
+      else if(!inf0){
+        if(!tossPend[m.id]) tossPend[m.id] = Date.now();
+        if(Date.now() - tossPend[m.id] > TOSS_WAIT_MS) on = false;                                     // toss not happened yet: don't hold the screen
+      }
+    }
     if(!on){
       if(!el.hidden){ el.hidden = true; clearTimeout(tossUi.revealTimer); tossUi.id = null; }
       return;
