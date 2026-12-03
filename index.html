@@ -6303,7 +6303,11 @@
     var on = !!m && ((preview) || (!m.isDemo && !m.finished && /toss/i.test(m._state || "") && !tossDismissed[m.id])) && !prematchVisible();
     if(on && !preview){
       var inf0 = tossInfo(m), rec = tossSeen[m.id];
-      if(inf0 && !rec){ rec = tossSeen[m.id] = {at: Date.now()}; saveTossSeen(); }
+      if(inf0 && !rec){
+        // result already known when this page opened: no toss screen, straight to the scoreboard
+        rec = tossSeen[m.id] = {at: tossPend[m.id] ? Date.now() : Date.now() - TOSS_SHOW_MS - 1};
+        saveTossSeen();
+      }
       if(rec && Date.now() - rec.at > TOSS_SHOW_MS){ tossDismissed[m.id] = true; on = false; }          // shown long enough: back to the scoreboard
       else if(!inf0){
         if(!tossPend[m.id]) tossPend[m.id] = Date.now();
@@ -6331,7 +6335,7 @@
       clearTimeout(tossUi.revealTimer);
       tossUi.revealTimer = setTimeout(function(){
         var aWon = sameTeam(info.winner, m.teamA), winnerName = aWon ? m.teamA : sameTeam(info.winner, m.teamB) ? m.teamB : info.winner;
-        var battingFirst = (info.bat === aWon || (!aWon && !sameTeam(info.winner, m.teamB))) ? winnerName : (aWon ? m.teamB : m.teamA);
+        var battingFirst = info.bat ? winnerName : (sameTeam(winnerName, m.teamA) ? m.teamB : m.teamA);
         $("tsTeamA").className = "ts-team " + (aWon ? "won" : "lost"); $("tsTeamB").className = "ts-team " + (aWon ? "lost" : "won");
         $("tsResult").textContent = winnerName + " WON THE TOSS";
         $("tsChoice").textContent = "and chose to " + (info.bat ? "bat" : "bowl") + " first · " + battingFirst + " bat first";
