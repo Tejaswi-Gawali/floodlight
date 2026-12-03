@@ -2397,6 +2397,9 @@
 
   <h3>Move settings to another address</h3>
   <p>Settings live only in the browser and website address where you typed them. To copy them to another copy of this site (for example a second GitHub address), press <b>Make code</b> here, copy the code, open the other address, paste it in the box and press <b>Load code</b>. It carries your Cricbuzz keys, StreamElements token, goal bar, channel name and your own player photos. <b>The code contains your keys: never post it anywhere public.</b></p>
+  <label class="field-label" for="xferTarget">One click: open another address with these settings already loaded</label>
+  <input class="field-input" id="xferTarget" value="https://dharamrawatsingh11-max.github.io/floodlight/" style="width:100%;font-size:12px;">
+  <div class="btn-row"><button class="btn" id="xferOpenBtn">Open it with my settings</button></div>
   <div class="btn-row"><button class="btn secondary" id="xferMakeBtn">Make code</button><button class="btn secondary" id="xferLoadBtn">Load code</button></div>
   <textarea class="field-input" id="xferBox" rows="3" placeholder="Code appears here, or paste a code to load it" style="width:100%;margin-top:8px;font-size:11px;"></textarea>
   <div class="status-note" id="xferNote"></div>
@@ -5002,8 +5005,39 @@
   }
   var XFER_KEYS = ["floodlight_rapidapi_key", "floodlight_cricapi_key", "floodlight_se_token", "floodlight_subgoal", "floodlight_sound", "floodlight_like",
     "floodlight_breaks", "floodlight_ambient", "floodlight_channel", "floodlight_photos_own", "floodlight_photos_auto", "floodlight_mic"];
+  function xferCode(){
+    var o = {v: 1, d: {}};
+    try{ XFER_KEYS.forEach(function(k){ var v = localStorage.getItem(k); if(v != null) o.d[k] = v; }); } catch(e){}
+    return Object.keys(o.d).length ? "FL1:" + btoa(unescape(encodeURIComponent(JSON.stringify(o)))) : "";
+  }
+  function xferApply(code){
+    var o = JSON.parse(decodeURIComponent(escape(atob(String(code).trim().replace(/^FL1:/, "")))));
+    if(!o || o.v !== 1 || !o.d) throw new Error("bad");
+    var n = 0;
+    Object.keys(o.d).forEach(function(k){ if(XFER_KEYS.indexOf(k) > -1 && typeof o.d[k] === "string"){ localStorage.setItem(k, o.d[k]); n++; } });
+    return n;
+  }
+  // arriving through the one-click link: ask first, load, then clear the code from the address bar
+  (function(){
+    var h = location.hash || "";
+    if(h.indexOf("#fl1=") !== 0 || SCORER_MODE) return;
+    var code = decodeURIComponent(h.slice(5));
+    try{ history.replaceState(null, "", location.pathname + location.search); } catch(e){}
+    var ok = true;
+    try{ ok = confirm("Load the settings (Cricbuzz keys, StreamElements token, goal bar, photos) that came with this link into this browser?"); } catch(e){}
+    if(!ok) return;
+    try{ xferApply(code); location.reload(); } catch(e){}
+  })();
   function setupTransfer(){
     if(!$("xferMakeBtn")) return;
+    $("xferOpenBtn").addEventListener("click", function(){
+      var code = xferCode(), url = $("xferTarget").value.trim();
+      if(!code){ $("xferNote").textContent = "Nothing saved in this browser yet."; return; }
+      if(!/^https:\/\//i.test(url)){ $("xferNote").textContent = "Type the full address, starting with https://"; return; }
+      url = url.split("#")[0] + "#fl1=" + encodeURIComponent(code);
+      $("xferNote").textContent = "Opened in a new tab. Press OK in the question there. The link carries your keys, so don't share it.";
+      window.open(url, "_blank");
+    });
     $("xferMakeBtn").addEventListener("click", function(){
       var o = {v: 1, d: {}};
       try{ XFER_KEYS.forEach(function(k){ var v = localStorage.getItem(k); if(v != null) o.d[k] = v; }); } catch(e){}
