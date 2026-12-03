@@ -4836,7 +4836,7 @@
   try{
     PHOTO_OWN = JSON.parse(localStorage.getItem("floodlight_photos_own") || "{}") || {};
     PHOTO_WIKI = JSON.parse(localStorage.getItem("floodlight_photos_wiki") || "{}") || {};
-    photoAuto = localStorage.getItem("floodlight_photos_auto") !== "0";
+    photoAuto = false; // photos switched off
   } catch(e){}
   function pkey(n){ return String(n || "").toLowerCase().replace(/[^a-z]/g, ""); }
   function savePhotos(){
@@ -4853,6 +4853,7 @@
     });
   }
   async function wikiLookup(name){
+    return null; // player photos are switched off
     var api = "https://en.wikipedia.org/w/api.php?format=json&origin=*&action=query&redirects=1";
     var j = await (await fetchT(api + "&generator=search&gsrlimit=4&gsrsearch=" + encodeURIComponent(name + " cricketer") +
       "&prop=pageimages|description&piprop=thumbnail|name&pithumbsize=360&pilicense=free")).json();
@@ -4896,6 +4897,7 @@
   var photoPrepBusy = false, photoPrep = {}, photoPrepLast = 0;
   try{ photoPrep = JSON.parse(localStorage.getItem("floodlight_photos_prep") || "{}") || {}; photoPrepLast = +localStorage.getItem("floodlight_photos_prep_at") || 0; } catch(e){}
   async function prepareUpcomingPhotos(auto){
+    return; // player photos are switched off
     var note = $("photoNote"), force = auto !== "auto";        // the button forces a full pass; the timer skips finished matches
     if(photoPrepBusy) return;
     if(!cbKeys.length){ if(force) note.textContent = "Add a Cricbuzz key first (Settings → keys)."; return; }
@@ -4971,6 +4973,7 @@
     return hits.length === 1 ? hits[0] : n;
   }
   function photoUrl(n){
+    return null; // player photos are switched off: animated figures only
     n = photoResolve(n);
     var k = pkey(n), o = PHOTO_OWN[k], w = PHOTO_WIKI[k];
     return o ? {u: o, own: true} : w && w.u ? {u: w.u, own: false} : null;
