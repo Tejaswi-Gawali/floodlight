@@ -310,6 +310,8 @@
   .tb{position:relative;}
   .tb.lead::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--c1);opacity:.3;pointer-events:none;animation:lead-pulse 1.4s ease-in-out infinite;}
   @keyframes lead-pulse{50%{opacity:.12;}}
+.demo-rib{position:absolute;left:50%;top:calc(var(--u)*.5);transform:translateX(-50%);z-index:5;padding:0 calc(var(--u)*1.6);border-radius:calc(var(--u)*.6);background:#ff5a1f;font-family:Teko,sans-serif;font-size:calc(var(--u)*2);letter-spacing:.12em;}
+.midrow .bid-team{font-size:calc(var(--u)*2.3);gap:calc(var(--u)*.8);max-width:100%;} .midrow .bid-team .crest{width:calc(var(--u)*3.2);height:calc(var(--u)*3.2);font-size:calc(var(--u)*1.6);flex:0 0 auto;}
 </style>
 </head>
 <body class="stage">
@@ -320,6 +322,7 @@
 var KEY = "floodlight_auction_v1";
 var Q = new URLSearchParams(location.search);
 var VIEW = Q.get("view") === "desk" ? "desk" : "stage";
+var DEMO = Q.get("demo") === "1" && VIEW === "stage", memS = null;
 var CHANNEL = (Q.get("channel") || "").trim();
 document.body.className = VIEW;
 function $(id){ return document.getElementById(id); }
@@ -344,8 +347,8 @@ function blankState(){
   return {v: 1, rev: 0, teams: DEFAULT_TEAMS.map(function(t){ return {id:t.id, name:t.name, c1:t.c1, c2:t.c2, purse:0, players:0, overseas:0, maxPlayers:25, maxOverseas:8}; }),
           pool: [], lot: null, sold: [], unsold: [], page: "live", auto: true, sound: false, ladder: "100:10,200:20,500:25,99999:50"};
 }
-function load(){ try { var r = localStorage.getItem(KEY); if(r){ var s = JSON.parse(r); if(s && s.v === 1) return s; } } catch(e){} return blankState(); }
-function save(s){ s.rev = (s.rev || 0) + 1; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch(e){} }
+function load(){ if(DEMO && memS) return JSON.parse(JSON.stringify(memS)); try { var r = localStorage.getItem(KEY); if(r){ var s = JSON.parse(r); if(s && s.v === 1) return s; } } catch(e){} return blankState(); }
+function save(s){ s.rev = (s.rev || 0) + 1; if(DEMO){ memS = JSON.parse(JSON.stringify(s)); return; } try { localStorage.setItem(KEY, JSON.stringify(s)); } catch(e){} }
 
 // money is kept in lakh (L): 100 L = 1 Cr
 function fmt(L){ L = +L || 0; return L >= 100 ? "₹" + (L / 100).toFixed(2) + " Cr" : "₹" + Math.round(L) + " L"; }
@@ -621,7 +624,7 @@ function recentStrip(S){
   }).join("");
 }
 function renderStage(force){
-  var raw = localStorage.getItem(KEY) || "", S = load();
+  var raw = DEMO ? JSON.stringify(memS || {}) : (localStorage.getItem(KEY) || ""), S = load();
   var L = S.lot, lotKey = L ? L.pid + ":" + L.status + ":" + L.bid + ":" + (L.team || "") : "";
   if(lotKey !== lastLotKey){ lastChangeAt = Date.now(); }
   var page = effectivePage(S), key = raw + "|" + page;
@@ -647,7 +650,7 @@ function renderStage(force){
   root.insertBefore(keep[0], root.firstChild);
   var slot = root.querySelector(".ann-slot"); if(slot) slot.appendChild(annNode());
   var bbx = root.querySelector(".bidbox"); if(bbx) bbx.appendChild(cdNode());
-  root.insertAdjacentHTML("beforeend", '<div class="keyhint">H = KEYS</div>');
+  root.insertAdjacentHTML("beforeend", '<div class="keyhint">H = KEYS</div>' + (DEMO ? '<div class="demo-rib">DEMO · DUMMY NUMBERS · NOT A REAL AUCTION</div>' : ""));
   if(keep[1]) root.appendChild(keep[1]);
   if(sale) root.appendChild(sale);
   if(!firstDraw) annHook(S, L); else annPrev = annState(L);
@@ -911,6 +914,28 @@ function deskKeys(){
   });
 }
 
+/* ============================ self-running demo (?view=stage&demo=1) ============================ */
+var DEMO_PL = [["Virat Kohli","Batter","India",200,"1","RCB 10 Cr 2024; RCB 8 Cr 2022","Demo figures only"],["Jasprit Bumrah","Bowler","India",200,"1","MI 9 Cr 2024; MI 7 Cr 2022","Demo figures only"],["Rishabh Pant","Wicketkeeper","India",200,"1","DC 12 Cr 2024","Demo figures only"],
+  ["Ben Stokes","All-rounder","England",200,"2","CSK 11 Cr 2023","Demo figures only"],["Rashid Khan","Bowler","Afghanistan",200,"2","GT 10 Cr 2024","Demo figures only"],["Jos Buttler","Wicketkeeper","England",150,"2","RR 8 Cr 2024","Demo figures only"],["Pat Cummins","All-rounder","Australia",200,"3","SRH 7 Cr 2024","Demo figures only"]];
+function demoStart(){
+  var S = blankState(), pu = {CSK:43.4, MI:42.75, RCB:46.4, KKR:44.3, SRH:45.5, DC:41.8, PBKS:41.5, RR:46.05, GT:42.9, LSG:42.95};
+  S.teams.forEach(function(t){ t.purse = pu[t.id] * 100; t.players = 14 + Math.floor(Math.random() * 4); t.overseas = 4 + Math.floor(Math.random() * 3); });
+  S.auto = false; memS = S;
+  S.pool = DEMO_PL.map(function(d, i){ return {pid: "d" + i, name: d[0], role: d[1], country: d[2], base: d[3], set: d[4], past: d[5], stats: d[6]}; });
+  save(S); setTimeout(demoNext, 1500);
+}
+function demoNext(){
+  var S = load(); if(!S.pool.length){ demoStart(); return; }
+  nextFromPool();
+  var ids = S.teams.map(function(t){ return t.id; }), n = 5 + Math.floor(Math.random() * 4), i = 0, last = "";
+  setTimeout(function bid(){
+    if(i < n){
+      var pick; do { pick = ids[Math.floor(Math.random() * ids.length)]; } while(pick === last);
+      last = pick; bidBy(pick); i++; setTimeout(bid, 2000 + Math.random() * 1200);
+    } else setTimeout(function(){ sell(); setTimeout(demoNext, 17000); }, 17500);
+  }, 3800);
+}
+
 /* ============================ start ============================ */
 if(VIEW === "desk"){
   $("app").innerHTML = '<div class="desk-root" id="deskRoot"></div>';
@@ -932,6 +957,7 @@ if(VIEW === "desk"){
   deskKeys();
 } else {
   document.title = "Auction Live";
+  if(DEMO) demoStart();
   renderStage(true); stageKeys();
   window.addEventListener("storage", function(e){ if(e.key === KEY) renderStage(false); });
   setInterval(function(){ renderStage(false); }, 500);
