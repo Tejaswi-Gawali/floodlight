@@ -5,9 +5,11 @@ Two screens, same browser, same website address:
 | Screen | Address | Who uses it |
 |---|---|---|
 | **DESK** (controls) | `.../auction.html?view=desk` | You, to type bids |
-| **STAGE** (what viewers see) | `.../auction.html` | OBS Browser Source / the stream |
+| **STAGE** (what viewers see) | `.../auction.html` | Shown on the stream |
 
-Both must be opened in the **same browser** (same OBS or same Edge). They talk through that browser's memory. If you open DESK in Edge and STAGE in OBS, they will not connect.
+**Important:** the desk and the stage talk through the browser's own memory, so they must be in the **same browser**. OBS has its own separate memory, so a stage inside an OBS Browser Source will NOT see a desk opened in Edge.
+**Safest setup:** open DESK in one Edge window and STAGE in another Edge window (same Edge, same profile, not InPrivate). In OBS use **Window Capture** on the STAGE window. Shortcut keys then also work on the stage window.
+The page shows only what is typed on the DESK. There is no automatic feed of the real auction, so someone must follow the TV and type the bids.
 
 ## Before the auction (30 min earlier)
 1. Open **DESK**. Press **"Fill with demo data"** once to practise, then **Reset everything** (bottom) before going live.
@@ -15,7 +17,7 @@ Both must be opened in the **same browser** (same OBS or same Edge). They talk t
 3. **Players box**: one player per line, in the order they will come:
    `Virat Kohli, Batter, India, 2 cr, 1, RCB 21 Cr 2025; RCB 17 Cr 2022, IPL 252 matches`
    Columns: Name, Role, Country, Base, Set, **Past prices** (optional, separate with `;`), **Stats** (optional).
-4. Open **STAGE** in OBS (Browser Source, size 1920x1080). Right-click source → Interact is not needed.
+4. Open **STAGE** in a second Edge window, press F11 for full screen, and capture it in OBS (Window Capture).
 5. Click once on the stage, press **M** to turn the announcer voice on (needs sound on in OBS: tick "Control audio via OBS").
 
 ## During the auction (every player)

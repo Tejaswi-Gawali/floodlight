@@ -626,7 +626,7 @@ function recentStrip(S){
 function renderStage(force){
   var raw = DEMO ? JSON.stringify(memS || {}) : (localStorage.getItem(KEY) || ""), S = load();
   var L = S.lot, lotKey = L ? L.pid + ":" + L.status + ":" + L.bid + ":" + (L.team || "") : "";
-  if(lotKey !== lastLotKey){ lastChangeAt = Date.now(); }
+  if(lotKey !== lastLotKey){ lastChangeAt = Date.now(); var a0 = lotKey.split(":"), b0 = lastLotKey.split(":"); if(keyPage && (a0[0] !== b0[0] || a0[1] !== b0[1])){ keyPage = ""; setPg = 0; } }
   var page = effectivePage(S), key = raw + "|" + page;
   if(!force && key === lastRaw) return;
   var firstDraw = lastRaw === "";
@@ -818,6 +818,8 @@ function annHook(S, L){
     annClear(); annSay(esc(L.name) + " goes <b>unsold</b>. Maybe in the accelerated round.", L.name + " goes unsold.", "");
   }
 }
+var keyPageAt = 0;
+setInterval(function(){ if(keyPage && Date.now() - keyPageAt > 30000){ keyPage = ""; setPg = 0; renderStage(true); } }, 1000);
 function stageKeys(){
   var MAP = {KeyT: "player", KeyL: "next", KeyR: "sold", KeyE: "top", KeyP: "purses", KeyU: "unsold", KeyQ: "squads", KeyK: "hall"};
   document.addEventListener("keydown", function(e){
@@ -834,13 +836,14 @@ function stageKeys(){
       annSay(on ? "Voice off." : "Voice on. I will announce every bid.", on ? "" : "Voice on. I will announce every bid.", ""); return; }
     if(c === "Space" || c === "Escape" || c === "KeyV"){ keyPage = ""; e.preventDefault(); renderStage(true); return; }
     var dm = /^(Digit|Numpad)(\d)$/.exec(c);
-    if(dm){ var S0 = load(), tt = S0.teams[dm[2] === "0" ? 9 : +dm[2] - 1]; if(tt){ var want = "squad:" + tt.id; keyPage = keyPage === want ? "" : want; renderStage(true); } return; }
+    if(dm){ var S0 = load(), tt = S0.teams[dm[2] === "0" ? 9 : +dm[2] - 1]; if(tt){ var want = "squad:" + tt.id; keyPage = keyPage === want ? "" : want; keyPageAt = Date.now(); renderStage(true); } return; }
     if(c === "KeyG"){
       var S1 = load(), seen = {}, nset = 0; S1.pool.forEach(function(q){ var k = String(q.set || "").trim() || "-"; if(!seen[k]){ seen[k] = 1; nset++; } });
+      keyPageAt = Date.now();
       if(keyPage !== "sets"){ keyPage = "sets"; setPg = 0; } else { setPg++; if(setPg * 4 >= nset){ keyPage = ""; setPg = 0; } }
       renderStage(true); return;
     }
-    if(MAP[c]){ keyPage = keyPage === MAP[c] ? "" : MAP[c]; renderStage(true); }
+    if(MAP[c]){ keyPage = keyPage === MAP[c] ? "" : MAP[c]; keyPageAt = Date.now(); renderStage(true); }
   });
 }
 
@@ -905,12 +908,12 @@ function deskKeys(){
   document.addEventListener("keydown", function(e){
     var tag = (e.target && e.target.tagName) || "";
     if(/INPUT|TEXTAREA|SELECT/.test(tag) || e.ctrlKey || e.metaKey || e.altKey) return;
-    var S = load(), k = e.key;
-    if(/^[0-9]$/.test(k)){ var t = S.teams[k === "0" ? 9 : +k - 1]; if(t) bidBy(t.id); }
-    else if(k === "s" || k === "S") sell();
-    else if(k === "u" || k === "U") markUnsold();
-    else if(k === "z" || k === "Z") undoBid();
-    else if(k === "n" || k === "N") nextFromPool();
+    var S = load(), c = e.code || "", dm = /^(Digit|Numpad)(\d)$/.exec(c);
+    if(dm){ var t = S.teams[dm[2] === "0" ? 9 : +dm[2] - 1]; if(t) bidBy(t.id); }
+    else if(c === "KeyS") sell();
+    else if(c === "KeyU") markUnsold();
+    else if(c === "KeyZ") undoBid();
+    else if(c === "KeyN") nextFromPool();
   });
 }
 
