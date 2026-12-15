@@ -258,8 +258,8 @@
   @media (prefers-reduced-motion: reduce){ .tb .ppl,.tb .pad,.war,.sgav .g{animation:none;} }
 
   /* ---- richer moving background, side hall, sets, squad ---- */
-  .stage-root{background:linear-gradient(130deg,#1a0838 0%,#0b2a63 28%,#07424a 55%,#3a0b33 80%,#1a0838 100%);background-size:300% 300%;animation:bg-drift 40s ease-in-out infinite;}
-  @keyframes bg-drift{0%,100%{background-position:0% 50%;}50%{background-position:100% 50%;}}
+  .stage-root{background:radial-gradient(ellipse at 50% -15%,rgba(255,190,70,.30),transparent 55%),radial-gradient(ellipse at 90% 110%,rgba(200,30,70,.22),transparent 50%),linear-gradient(130deg,#0c0a12 0%,#2b0a1c 30%,#1a1030 55%,#0a1c24 80%,#0c0a12 100%);background-size:100% 100%,100% 100%,300% 300%;animation:bg-drift 40s ease-in-out infinite;}
+  @keyframes bg-drift{0%,100%{background-position:0 0,0 0,0% 50%;}50%{background-position:0 0,0 0,100% 50%;}}
   .hallp .ptitle{padding-bottom:calc(var(--u)*.3);}
   .hallp .hall{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(5,1fr);height:calc(100% - var(--u)*3.6);padding:0 calc(var(--u)*.8) calc(var(--u)*.8);gap:calc(var(--u)*.6);}
   .hallp .tb{flex-direction:row;align-items:center;border-top:0;border-left:calc(var(--u)*.4) solid var(--c1);}
@@ -502,7 +502,7 @@ function hallGrid(S){
   var lt = S.lot && S.lot.status === "block" ? S.lot : null, skins = ["#e0a982", "#c98a64", "#d79a72", "#b87a56"];
   return '<div class="hall">' + S.teams.map(function(t, ti){
     var pp = [22, 60, 98].map(function(x, k){
-      return '<g class="ppl"><circle cx="' + x + '" cy="28" r="9" fill="' + skins[(ti + k) % 4] + '"/><path d="M' + (x - 17) + ' 62 Q' + (x - 17) + ' 40 ' + x + ' 40 Q' + (x + 17) + ' 40 ' + (x + 17) + ' 62Z" fill="' + t.c1 + '"/><path d="M' + (x - 5) + ' 41 L' + x + ' 50 L' + (x + 5) + ' 41Z" fill="' + t.c2 + '"/></g>';
+      return '<g class="ppl"><circle cx="' + x + '" cy="28" r="9" fill="' + skins[(ti + k) % 4] + '"/><path d="M' + (x - 19) + ' 64 Q' + (x - 19) + ' 38 ' + x + ' 38 Q' + (x + 19) + ' 38 ' + (x + 19) + ' 64Z" fill="' + t.c1 + '" stroke="rgba(255,255,255,.45)" stroke-width="1"/><path d="M' + (x - 5) + ' 41 L' + x + ' 50 L' + (x + 5) + ' 41Z" fill="' + t.c2 + '"/></g>';
     }).join("");
     var pad = '<g class="pad"><rect x="99" y="48" width="2.4" height="16" fill="#ddd"/><rect x="88" y="30" width="24" height="18" rx="3" fill="#fff"/><text x="100" y="44" text-anchor="middle" font-size="13" font-weight="700" fill="' + t.c1 + '" font-family="Teko,sans-serif">' + (ti + 1) + '</text></g>';
     return '<div class="tb' + (lt && lt.team === t.id ? " lead" : "") + '" style="--c1:' + t.c1 + ';--c2:' + t.c2 + '"><div class="th"><span>' + esc(t.id) + '</span><b>' + esc(fmtCr(t.purse)) + '</b></div>' +
