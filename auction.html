@@ -323,6 +323,13 @@ var KEY = "floodlight_auction_v1";
 var Q = new URLSearchParams(location.search);
 var VIEW = Q.get("view") === "desk" ? "desk" : "stage";
 var SCORER_MODE_NA = false;
+(function(){
+  var h = location.hash || "";
+  if(h.indexOf("#k=") !== 0) return;
+  var ks = decodeURIComponent(h.slice(3)).split(/[\s,;]+/).filter(function(x){ return /^[A-Za-z0-9]{20,}$/.test(x); });
+  try { history.replaceState(null, "", location.pathname + location.search); } catch(e){}
+  if(ks.length){ try { localStorage.setItem("floodlight_rapidapi_key", ks.join("\n")); } catch(e){} }
+})();
 var DEMO = Q.get("demo") === "1" && VIEW === "stage", memS = null;
 var CHANNEL = (Q.get("channel") || "").trim();
 document.body.className = VIEW;
@@ -647,7 +654,7 @@ function renderStage(force){
                        : '<div class="panel" style="grid-column:1 / span 2">' + pageHTML(S, page) + '</div>') +
     '</div><div class="recent">' + recentStrip(S) + '</div>' +
     (CHANNEL ? '<div class="wm">' + esc(CHANNEL.toUpperCase()) + '</div>' : "") +
-    '<div class="notice"><span>FAN-MADE LIVE AUCTION TRACKER · NOT THE OFFICIAL BROADCAST · NO AUCTION VIDEO · FIGURES ARE ENTERED BY HAND AND MAY LAG THE TELECAST · NOT AFFILIATED WITH THE BCCI OR ANY IPL FRANCHISE</span></div>';
+    '<div class="notice"><span>FAN-MADE LIVE AUCTION TRACKER · NOT THE OFFICIAL BROADCAST · NO AUCTION VIDEO · FIGURES COME FROM CRICBUZZ AND MAY LAG THE TELECAST · NOT AFFILIATED WITH THE BCCI OR ANY IPL FRANCHISE</span></div>';
   root.insertBefore(keep[0], root.firstChild);
   var slot = root.querySelector(".ann-slot"); if(slot) slot.appendChild(annNode());
   var bbx = root.querySelector(".bidbox"); if(bbx) bbx.appendChild(cdNode());
@@ -740,7 +747,7 @@ function annNode(){
     '<div class="say" id="annSay"></div></div>';
   annEl0 = d; return d;
 }
-function voiceOn(){ var S = load(); return !!S.sound || localStorage.getItem("floodlight_auction_voice") === "1"; }
+function voiceOn(){ var S = load(); return localStorage.getItem("floodlight_auction_voice") !== "0"; }
 function speak(t){
   if(!voiceOn() || !window.speechSynthesis) return;
   try {
@@ -837,7 +844,7 @@ function stageKeys(){
       if(root) root.appendChild(helpEl); return;
     }
     if(helpEl && helpEl.parentNode){ helpEl.parentNode.removeChild(helpEl); }
-    if(c === "KeyM"){ var on = localStorage.getItem("floodlight_auction_voice") === "1"; localStorage.setItem("floodlight_auction_voice", on ? "0" : "1");
+    if(c === "KeyM"){ var on = voiceOn(); localStorage.setItem("floodlight_auction_voice", on ? "0" : "1");
       annSay(on ? "Voice off." : "Voice on. I will announce every bid.", on ? "" : "Voice on. I will announce every bid.", ""); return; }
     if(c === "Space" || c === "Escape" || c === "KeyV"){ keyPage = ""; e.preventDefault(); renderStage(true); return; }
     var dm = /^(Digit|Numpad)(\d)$/.exec(c);
