@@ -322,6 +322,7 @@
 var KEY = "floodlight_auction_v1";
 var Q = new URLSearchParams(location.search);
 var VIEW = Q.get("view") === "desk" ? "desk" : "stage";
+var SCORER_MODE_NA = false;
 var DEMO = Q.get("demo") === "1" && VIEW === "stage", memS = null;
 var CHANNEL = (Q.get("channel") || "").trim();
 document.body.className = VIEW;
@@ -503,7 +504,7 @@ function effectivePage(S){
 function lotHTML(S){
   var L = S.lot;
   if(!L){
-    return '<div class="lot"><div class="midrow"><div class="ann-slot"></div><div class="waiting" style="flex:1"><div class="big" style="font-size:calc(var(--u)*5.6)">' + esc(S.feedStatus ? S.feedStatus.toUpperCase() : "NEXT PLAYER COMING UP") + '</div><div class="small">' + (S.feedResume > Date.now() ? "Starts at " + esc(new Date(S.feedResume).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})) : "Bids and results appear here as they happen") + '</div></div></div></div>';
+    return '<div class="lot"><div class="midrow"><div class="ann-slot"></div><div class="waiting" style="flex:1"><div class="big" style="font-size:calc(var(--u)*4.2)">' + esc(S.feedStatus ? S.feedStatus.toUpperCase() : "NEXT PLAYER COMING UP") + '</div><div class="small">' + (S.feedResume > Date.now() - 600000 ? '<span id="startCd" data-t="' + S.feedResume + '"></span>' : "Bids and results appear here as they happen") + '</div></div></div></div>';
   }
   var lead = L.team ? teamOf(S, L.team) : null, flag = flagUrl(L.country);
   var style = lead ? "--c1:" + lead.c1 + ";--c2:" + lead.c2 : "";
@@ -781,6 +782,9 @@ function tick(freq, dur, vol){
 // nobody raising the paddle: after a few seconds a clock counts down and ticks, faster and redder at the end
 var CD_FROM = 6000, CD_TOTAL = 16000;
 setInterval(function(){
+  var sc = $("startCd");
+  if(sc){ var dd = +sc.dataset.t - Date.now(), z = function(n){ return (n < 10 ? "0" : "") + n; };
+    sc.textContent = dd > 0 ? "STARTS AT " + new Date(+sc.dataset.t).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}) + " · IN " + z(Math.floor(dd / 3600000)) + ":" + z(Math.floor(dd / 60000) % 60) + ":" + z(Math.floor(dd / 1000) % 60) : "STARTING ANY MOMENT"; }
   var el = cdNode(), S = load(), L = S.lot;
   if(!el.parentNode || !L || L.status !== "block" || !L.team){ el.classList.remove("on", "warn"); cdLast = -1; return; }
   var idle = Date.now() - lastChangeAt;
@@ -825,10 +829,11 @@ function stageKeys(){
   document.addEventListener("keydown", function(e){
     if(e.ctrlKey || e.metaKey || e.altKey) return;
     var c = e.code, root = $("stageRoot");
+    if(c === "KeyY"){ keyBox(); return; }
     if(c === "KeyH" || e.key === "?"){
       if(helpEl && helpEl.parentNode){ helpEl.parentNode.removeChild(helpEl); return; }
       helpEl = document.createElement("div"); helpEl.className = "keyhelp";
-      helpEl.innerHTML = '<h2>SHORTCUT KEYS</h2><div><kbd>T</kbd>Player history<br><kbd>L</kbd>Players coming up<br><kbd>R</kbd>Recent sales<br><kbd>E</kbd>Most expensive<br><kbd>P</kbd>Purses left<br><kbd>U</kbd>Unsold<br><kbd>Q</kbd>Squads bought<br><kbd>1-9, 0</kbd>Team squad (1=CSK … 0=LSG)<br><kbd>G</kbd>Sets: who comes in set 1, 2, 3…<br><kbd>K</kbd>Big auction hall<br><kbd>Space</kbd>Back to the live bid<br><kbd>M</kbd>Announcer voice on/off<br><kbd>H</kbd>This help</div>';
+      helpEl.innerHTML = '<h2>SHORTCUT KEYS</h2><div><kbd>T</kbd>Player history<br><kbd>L</kbd>Players coming up<br><kbd>R</kbd>Recent sales<br><kbd>E</kbd>Most expensive<br><kbd>P</kbd>Purses left<br><kbd>U</kbd>Unsold<br><kbd>Q</kbd>Squads bought<br><kbd>1-9, 0</kbd>Team squad (1=CSK … 0=LSG)<br><kbd>G</kbd>Sets: who comes in set 1, 2, 3…<br><kbd>K</kbd>Big auction hall<br><kbd>Space</kbd>Back to the live bid<br><kbd>M</kbd>Announcer voice on/off<br><kbd>Y</kbd>Paste the Cricbuzz key<br><kbd>H</kbd>This help</div>';
       if(root) root.appendChild(helpEl); return;
     }
     if(helpEl && helpEl.parentNode){ helpEl.parentNode.removeChild(helpEl); }
@@ -920,7 +925,7 @@ function deskKeys(){
 
 /* ============================ automatic feed from Cricbuzz (runs on the DESK page) ============================ */
 var FEED_HOST = "cricbuzz-cricket.p.rapidapi.com", feedCfg = {on: true, t: "ipl", y: "2027"}, feedGood = "", feedBusy = {}, feedNext = {}, feedCalls = 0, feedErr = "", feedOkAt = 0, feedState = "";
-var FEED_EVERY = {live: 8000, sold: 12000, teams: 30000, unsold: 45000, upcoming: 90000};
+var FEED_EVERY = {live: 10000, sold: 15000, teams: 30000, unsold: 30000, upcoming: 30000}, FEED_ID = String(Math.random()).slice(2), FEED_LOCK = "floodlight_auction_feedlock", feedOther = false, feedErrSince = 0, feedPl = {};
 try { var fc0 = JSON.parse(localStorage.getItem("floodlight_auction_feed") || "null"); if(fc0 && fc0.t) feedCfg = fc0; } catch(e){}
 function feedSave(){ try { localStorage.setItem("floodlight_auction_feed", JSON.stringify(feedCfg)); } catch(e){} }
 function feedKeys(){
@@ -984,7 +989,7 @@ async function feedRun(kind){
     });
     S3.feedInit = S3.feedInit || {}; S3.feedInit[kind] = true;
     if(!init && news.length){ var lastRec = news[news.length - 1]; S3.lot = cbLot(lastRec, kind === "sold" ? "sold" : "unsold"); }
-    save(S3); return;
+    save(S3); if(!init && news.length) feedPlayerInfo(news[news.length - 1].pid); return;
   }
   if(kind === "upcoming"){
     var j3 = await feedGet("players/upcoming"), S4 = load();
@@ -1002,7 +1007,7 @@ async function feedRun(kind){
   if(cand){
     var rec2 = cbRec(S5, cand), L = S5.lot, pbid = moneyL(cand.currentBid || cand.bidPrice || cand.currentPrice || cand.auctionPrice) || rec2.base;
     var tm = teamOf(S5, cand.leadingTeam || cand.biddingTeam || cand.playsForTeam || ""); rec2.price = pbid; rec2.team = tm ? tm.id : "";
-    if(!L || L.pid !== rec2.pid || L.status !== "block"){ S5.lot = cbLot(rec2, "block"); }
+    if(!L || L.pid !== rec2.pid || L.status !== "block"){ S5.lot = cbLot(rec2, "block"); setTimeout(function(){ feedPlayerInfo(rec2.pid); }, 50); }
     else if(L.bid !== pbid || (L.team || "") !== rec2.team){ L.bid = pbid; L.team = rec2.team || L.team; L.history.push({team: L.team, bid: pbid}); }
   }
   save(S5);
@@ -1019,29 +1024,51 @@ function feedFindLive(o, key, depth){
   for(var i = 0; i < ks.length; i++){ if(ks[i] === "appIndex" || ks[i] === "editorsPickPlayersList") continue; var r = feedFindLive(o[ks[i]], ks[i], depth + 1); if(r) return r; }
   return null;
 }
+async function feedPlayerInfo(pid){
+  var id = String(pid).slice(2); if(!/^\d+$/.test(id)) return;
+  if(feedPl[id] === undefined){
+    feedPl[id] = null;
+    try {
+      var d = await feedGet("player/" + id);
+      feedPl[id] = {past: (d.auctionEarnings || []).filter(function(e){ return +e.year < +feedCfg.y && e.playsForTeam; }).slice(0, 6).map(function(e){ return e.playsForTeam + " " + e.auctionPrice + " " + e.year; }).join("; "), tot: d.totalEarnings ? "IPL auction earnings " + d.totalEarnings : ""};
+    } catch(e){ delete feedPl[id]; return; }
+  }
+  var inf = feedPl[id]; if(!inf) return;
+  var S = load(); if(S.lot && S.lot.pid === pid && !S.lot._pf){ S.lot.past = inf.past; S.lot.stats = ((S.lot.stats || "") + (inf.tot ? (S.lot.stats ? " · " : "") + inf.tot : "")); S.lot._pf = 1; save(S); }
+}
 function feedMsg(){
-  var el = $("feedMsg"); if(!el) return;
+  var el = $("feedMsg");
   var t = feedOkAt ? new Date(feedOkAt).toLocaleTimeString() : "-";
-  el.textContent = !feedCfg.on ? "Feed is OFF. Everything is typed by hand." : (feedErr ? "Problem: " + feedErr + " (trying again). Last good update " + t : "Connected · last update " + t + " · auction state: " + (feedState || "…") + " · calls this session: " + feedCalls);
+  var bd = $("feedBadge");
+  if(!bd && VIEW === "stage" && feedCfg.on){ bd = document.createElement("div"); bd.id = "feedBadge"; bd.style.cssText = "position:fixed;left:6px;bottom:30px;z-index:40;padding:2px 8px;border-radius:4px;background:rgba(160,20,20,.9);color:#fff;font:600 12px sans-serif;display:none"; document.body.appendChild(bd); }
+  if(bd){ var bad = feedCfg.on && feedErr && feedErrSince && Date.now() - feedErrSince > 45000; bd.style.display = bad ? "block" : "none"; bd.textContent = /no Cricbuzz key/.test(feedErr) ? "NO CRICBUZZ KEY: press Y and paste it" : "FEED PROBLEM: " + feedErr; }
+  if(!el) return;
+  el.textContent = feedOther ? "Another window of this browser is fetching the data (that is fine)." : !feedCfg.on ? "Feed is OFF. Everything is typed by hand." : (feedErr ? "Problem: " + feedErr + " (trying again). Last good update " + t : "Connected · last update " + t + " · auction state: " + (feedState || "…") + " · calls this session: " + feedCalls);
   el.style.color = feedErr && feedCfg.on ? "#ff9a9a" : "#9fe3a8";
 }
 function feedTick(){
   if(!feedCfg.on){ feedMsg(); return; }
-  var now = Date.now(), mult = feedState === "end" ? 6 : feedState === "upcoming" ? 3 : 1;
+  var now = Date.now(), lk = null;
+  try { lk = JSON.parse(localStorage.getItem(FEED_LOCK) || "null"); } catch(e){}
+  if(lk && lk.id !== FEED_ID && now - lk.at < 45000){ feedOther = true; feedMsg(); return; }
+  feedOther = false; try { localStorage.setItem(FEED_LOCK, JSON.stringify({id: FEED_ID, at: now})); } catch(e){}
+  var mult = feedState === "end" ? 6 : feedState === "upcoming" ? 3 : 1;
   Object.keys(FEED_EVERY).forEach(function(k){
     if(feedBusy[k] || now < (feedNext[k] || 0)) return;
     feedBusy[k] = true; feedNext[k] = now + FEED_EVERY[k] * mult;
-    feedRun(k).then(function(){ feedErr = ""; feedOkAt = Date.now(); }).catch(function(e){ feedErr = String((e && e.message) || e); feedNext[k] = Date.now() + 20000; }).then(function(){ feedBusy[k] = false; feedMsg(); });
+    feedRun(k).then(function(){ feedErr = ""; feedErrSince = 0; feedOkAt = Date.now(); }).catch(function(e){ feedErr = String((e && e.message) || e); if(!feedErrSince) feedErrSince = Date.now(); feedNext[k] = Date.now() + 20000; }).then(function(){ feedBusy[k] = false; feedMsg(); });
   });
 }
 function feedStart(){
   var n = Date.now(); feedNext = {live: n, sold: n + 1500, teams: n + 3000, unsold: n + 6000, upcoming: n + 9000};
-  setInterval(feedTick, 1000);
+  try { var wb = new Blob(["setInterval(function(){postMessage(1)},1000)"], {type: "text/javascript"}), wk = new Worker(URL.createObjectURL(wb)); wk.onmessage = feedTick; }
+  catch(e){ setInterval(feedTick, 1000); }
 }
 function feedCardHTML(){
   return '<div class="card"><h2>AUTOMATIC DATA FROM CRICBUZZ</h2><div class="btns" style="align-items:center"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="feedOn"' + (feedCfg.on ? " checked" : "") + '> Fetch the auction automatically</label>' +
-    '<select id="feedT"><option value="ipl">IPL</option><option value="wpl">WPL</option><option value="sa20">SA20</option></select><input id="feedY" type="text" value="' + esc(feedCfg.y) + '" style="width:80px">' +
-    '<button class="btn dim" id="feedRaw">Copy raw live data</button></div><div id="feedMsg" style="margin-top:6px;font-size:13px"></div>' +
+    '<select id="feedT"><option value="ipl">IPL</option></select><input id="feedY" type="text" value="' + esc(feedCfg.y) + '" style="width:80px">' +
+    '<button class="btn dim" id="feedRaw">Copy raw live data</button></div>' +
+    '<div style="margin-top:8px"><label>Cricbuzz key(s), one per line <span id="feedKeyN" style="opacity:.7"></span></label><textarea id="feedKey" rows="2" placeholder="paste the paid RapidAPI key here" autocomplete="off" spellcheck="false"></textarea><div class="btns"><button class="btn" id="feedKeySave">Save key</button></div></div><div id="feedMsg" style="margin-top:6px;font-size:13px"></div>' +
     '<div class="hint" style="margin-top:4px;font-size:12px;opacity:.7">Teams, purses, squads, sold and unsold players and the up-next list come from Cricbuzz by themselves. Keep this DESK page open. You can still fix anything by hand below.</div></div>';
 }
 function feedBind(){
@@ -1051,7 +1078,17 @@ function feedBind(){
   $("feedT").onchange = function(){ feedCfg.t = this.value; feedSave(); feedStart2(); };
   $("feedY").onchange = function(){ feedCfg.y = String(this.value).trim() || "2027"; feedSave(); feedStart2(); };
   $("feedRaw").onclick = function(){ var t = localStorage.getItem("floodlight_auction_rawlive") || "nothing yet"; try { navigator.clipboard.writeText(t).then(function(){ toast("Copied"); }, function(){ prompt("Copy this:", t); }); } catch(e){ prompt("Copy this:", t); } };
+  var nk = feedKeys().length; $("feedKeyN").textContent = "(" + nk + " saved)";
+  $("feedKeySave").onclick = function(){ var v = $("feedKey").value.split(/[\s,;]+/).filter(Boolean).join("\n"); if(!v){ toast("Paste a key first"); return; } try { localStorage.setItem("floodlight_rapidapi_key", v); } catch(e){} $("feedKey").value = ""; feedGood = ""; feedNext.live = feedNext.sold = feedNext.teams = Date.now(); feedErr = ""; feedErrSince = 0; toast("Key saved"); $("feedKeyN").textContent = "(" + feedKeys().length + " saved)"; };
   feedMsg();
+}
+function keyBox(){
+  if($("keyBox")) return;
+  var d = document.createElement("div"); d.id = "keyBox"; d.style.cssText = "position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;font-family:sans-serif;color:#fff";
+  d.innerHTML = '<div style="width:min(560px,90vw)"><div style="font-size:20px;margin-bottom:8px">Paste the Cricbuzz (RapidAPI) key, one per line</div><textarea id="kbText" rows="4" style="width:100%;font-size:15px" spellcheck="false" autocomplete="off"></textarea><div style="margin-top:8px"><button id="kbSave" style="font-size:16px;padding:6px 18px">Save</button> <button id="kbCancel" style="font-size:16px;padding:6px 18px">Cancel</button></div></div>';
+  document.body.appendChild(d); $("kbText").focus();
+  $("kbCancel").onclick = function(){ d.remove(); };
+  $("kbSave").onclick = function(){ var v = $("kbText").value.split(/[\s,;]+/).filter(Boolean).join("\n"); if(v){ try { localStorage.setItem("floodlight_rapidapi_key", v); } catch(e){} feedGood = ""; feedErr = ""; feedErrSince = 0; feedNext.live = feedNext.sold = feedNext.teams = feedNext.unsold = feedNext.upcoming = Date.now(); } d.remove(); };
 }
 function feedStart2(){ var n = Date.now(); feedNext = {live: n, sold: n + 1000, teams: n + 2000, unsold: n + 3000, upcoming: n + 4000}; var S = load(); S.feedInit = {}; S.sold = []; S.unsold = []; S.lot = null; save(S); }
 
@@ -1101,6 +1138,7 @@ if(VIEW === "desk"){
   document.title = "Auction Live";
   if(DEMO) demoStart();
   renderStage(true); stageKeys();
+  if(!DEMO && !SCORER_MODE_NA) feedStart();
   window.addEventListener("storage", function(e){ if(e.key === KEY) renderStage(false); });
   setInterval(function(){ renderStage(false); }, 500);
 }

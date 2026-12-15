@@ -1,46 +1,26 @@
-# Auction Live: guide for the person running it (नए operator के लिए)
+# Auction Live: guide for the person running it
 
-Two screens, same browser, same website address:
+Everything comes **automatically from Cricbuzz's Auction Tracker** (paid RapidAPI key). Nobody has to type bids.
+What it shows by itself: countdown to the start, teams and purses, full squads, every sold / unsold player (with the SOLD hammer, confetti and the lady announcer), the up-next list, and each player's past auction prices.
+Everything is refreshed at least every 30 seconds (sold and live status every 10-15 seconds).
 
-| Screen | Address | Who uses it |
-|---|---|---|
-| **DESK** (controls) | `.../auction.html?view=desk` | You, to type bids |
-| **STAGE** (what viewers see) | `.../auction.html` | Shown on the stream |
+## Setup (do it the evening before, then test)
+1. **Stage page:** `https://dharamrawatsingh11-max.github.io/floodlight/auction.html`
+   - In OBS add a **Browser Source** with this address, 1920x1080. It fetches the data by itself. No other window is needed.
+   - (Or open it in Edge, press F11, and use OBS Window Capture. Keep that window visible, not minimised or covered.)
+2. **Cricbuzz key (once per browser/OBS):** click the stage (in OBS: right-click the source, **Interact**), press **Y**, paste the paid key (the one starting `bec2…`), press **Save**. Keys are stored in that browser only.
+3. Check: if the key is missing or wrong, a small red box appears at the bottom-left of the stage ("NO CRICBUZZ KEY" / "FEED PROBLEM"). No red box = fine. Before the start the screen shows "AUCTION YET TO BEGIN" with a countdown.
+4. Press **M** once (stage clicked) to switch the announcer voice on. In OBS tick "Control audio via OBS" if you want to hear it.
+5. Optional **DESK** page (`.../auction.html?view=desk`) in the same browser: shows a green "Connected" line, lets you fix a wrong value by hand and has a key box. Not needed if the stage is running.
 
-**Important:** the desk and the stage talk through the browser's own memory, so they must be in the **same browser**. OBS has its own separate memory, so a stage inside an OBS Browser Source will NOT see a desk opened in Edge.
-**Safest setup:** open DESK in one Edge window and STAGE in another Edge window (same Edge, same profile, not InPrivate). In OBS use **Window Capture** on the STAGE window. Shortcut keys then also work on the stage window.
-**Data now comes automatically from Cricbuzz** (Auction Tracker, via the paid RapidAPI key): teams, purses, squads, sold and unsold players, the up-next list and the sold/unsold announcements. It runs on the **DESK page**, so keep DESK open from before 11:00 until the end. The DESK shows a green line "Connected · last update …". The Cricbuzz key must be saved in Settings of the cricket page on the same website address and browser.
-Cricbuzz gives results (who bought whom, for how much), not every single bid in between. If bids on the block are not shown by the feed, tap the team number key on the DESK for each paddle as before; the feed will correct the final price and purse by itself.
-You can always fix anything by hand on the DESK.
-
-## Before the auction (30 min earlier)
-1. Open **DESK**. Press **"Fill with demo data"** once to practise, then **Reset everything** (bottom) before going live.
-2. In DESK, **Teams box**: one team per line, `CSK, 43.4, 18, 6, 25, 8, MS Dhoni; Ruturaj Gaikwad` = purse in Cr, players in squad, overseas in squad, max squad, max overseas, names already in the squad (separated by `;`, optional). (Copy from the IPL retention list.)
-3. **Players box**: one player per line, in the order they will come:
-   `Virat Kohli, Batter, India, 2 cr, 1, RCB 21 Cr 2025; RCB 17 Cr 2022, IPL 252 matches`
-   Columns: Name, Role, Country, Base, Set, **Past prices** (optional, separate with `;`), **Stats** (optional).
-4. Open **STAGE** in a second Edge window, press F11 for full screen, and capture it in OBS (Window Capture).
-5. Click once on the stage, press **M** to turn the announcer voice on (needs sound on in OBS: tick "Control audio via OBS").
-
-## During the auction (every player)
-1. **N** (or "Next from my list") puts the next player on the block. The lady announces him.
-2. A team raises its paddle: press its number key **1–9, 0** (CSK=1, MI=2, RCB=3, KKR=4, SRH=5, DC=6, PBKS=7, RR=8, GT=9, LSG=0). The bid goes up by the usual step. The lady announces that team and the price.
-3. Wrong click? **Z** undoes the last bid.
-4. Hammer falls: **S** = SOLD (gavel, confetti, camera flashes). **U** = UNSOLD.
-5. Mistake after SOLD? "Undo last sale" button in DESK.
-
-## Keys on the STAGE screen (click the stage once first)
-`1-9, 0` that team's full squad (1=CSK, 2=MI, 3=RCB, 4=KKR, 5=SRH, 6=DC, 7=PBKS, 8=RR, 9=GT, 0=LSG) · `G` upcoming players set by set (press again for more sets) · `T` player history · `L` coming up · `K` auction hall (all tables) · `R` recent sales · `E` most expensive · `P` purses · `U` unsold · `Q` squads · `Space` back to live · `M` voice on/off · `H` help
-
-Between players, if nobody touches anything for 12 s, the stage rotates through the hall, sales, top buys, list, purses and squads by itself.
+## Keys on the stage screen (click it once first; in OBS use Interact)
+`1-9, 0` that team's full squad (1=CSK 2=MI 3=RCB 4=KKR 5=SRH 6=DC 7=PBKS 8=RR 9=GT 0=LSG) · `G` upcoming players set by set · `T` player history and past prices · `L` coming up · `K` big auction hall · `R` recent sales · `E` most expensive · `P` purses · `U` unsold · `Q` squads · `Space` back to live · `M` voice · `Y` paste key · `H` help
+Any key screen returns to the live screen by itself after 30 seconds, and when a new player comes or one is sold.
 
 ## If something looks wrong
-- Stage not updating: reload the stage page (Ctrl+F5). Data is not lost.
-- Wrong team or price: fix with **Set bid** box in DESK.
-- Never press **Reset everything** during the auction.
-- Back up: DESK → **Copy backup** copies everything; keep it in Notepad now and then.
-
-Everything is typed by hand; numbers can lag the TV a few seconds. The stage already carries the "fan-made, not official" notice. Keep it.
-
-## Shortcut keys: when do they work?
-Any time, not only in the real auction. Two rules: (1) the keys go to the **stage page**, so click on it once first; (2) in **OBS** a Browser Source does not receive keys unless you right-click it → **Interact**. Easier: open the stage in a normal Edge window, press the keys there, and let OBS capture that window (or keep Interact open).
+- Red box on stage: press **Y** and paste the key again; check internet. It retries by itself every 20 seconds.
+- Screen frozen or odd: reload the stage (Ctrl+F5 / OBS "Refresh cache of current page"). Data is kept.
+- Cricbuzz may show a result a few seconds after the TV does.
+- If Cricbuzz shows no bid-by-bid updates, the stage shows the player, then the SOLD result. This is the feed, not a fault.
+- Practice any time: `.../auction.html?view=stage&demo=1` runs a fake auction (orange DEMO bar).
+- The key's monthly limit is 20,000 calls; the auction uses about 7,000 for 8 hours. Do not run the stage in many windows at once (only one window fetches at a time anyway).
