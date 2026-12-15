@@ -10,7 +10,7 @@ Two screens, same browser, same website address:
 Both must be opened in the **same browser** (same OBS or same Edge). They talk through that browser's memory. If you open DESK in Edge and STAGE in OBS, they will not connect.
 
 ## Before the auction (30 min earlier)
-1. Open **DESK**. Press **"Fill with demo data"** once to practise, then **Erase all** (bottom) before going live.
+1. Open **DESK**. Press **"Fill with demo data"** once to practise, then **Reset everything** (bottom) before going live.
 2. In DESK, **Teams box**: one team per line, `CSK, 43.4, 18, 6` = purse in Cr, players in squad, overseas in squad. (Copy from the IPL retention list.)
 3. **Players box**: one player per line, in the order they will come:
    `Virat Kohli, Batter, India, 2 cr, 1, RCB 21 Cr 2025; RCB 17 Cr 2022, IPL 252 matches`
@@ -33,7 +33,7 @@ Between players, if nobody touches anything for 12 s, the stage rotates through 
 ## If something looks wrong
 - Stage not updating: reload the stage page (Ctrl+F5). Data is not lost.
 - Wrong team or price: fix with **Set bid** box in DESK.
-- Never press **Erase all data** during the auction.
-- Back up: DESK → **Export backup** copies everything; keep it in Notepad now and then.
+- Never press **Reset everything** during the auction.
+- Back up: DESK → **Copy backup** copies everything; keep it in Notepad now and then.
 
 Everything is typed by hand; numbers can lag the TV a few seconds. The stage already carries the "fan-made, not official" notice. Keep it.
