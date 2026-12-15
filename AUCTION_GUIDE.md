@@ -11,7 +11,7 @@ Both must be opened in the **same browser** (same OBS or same Edge). They talk t
 
 ## Before the auction (30 min earlier)
 1. Open **DESK**. Press **"Fill with demo data"** once to practise, then **Reset everything** (bottom) before going live.
-2. In DESK, **Teams box**: one team per line, `CSK, 43.4, 18, 6` = purse in Cr, players in squad, overseas in squad. (Copy from the IPL retention list.)
+2. In DESK, **Teams box**: one team per line, `CSK, 43.4, 18, 6, 25, 8, MS Dhoni; Ruturaj Gaikwad` = purse in Cr, players in squad, overseas in squad, max squad, max overseas, names already in the squad (separated by `;`, optional). (Copy from the IPL retention list.)
 3. **Players box**: one player per line, in the order they will come:
    `Virat Kohli, Batter, India, 2 cr, 1, RCB 21 Cr 2025; RCB 17 Cr 2022, IPL 252 matches`
    Columns: Name, Role, Country, Base, Set, **Past prices** (optional, separate with `;`), **Stats** (optional).
@@ -26,7 +26,7 @@ Both must be opened in the **same browser** (same OBS or same Edge). They talk t
 5. Mistake after SOLD? "Undo last sale" button in DESK.
 
 ## Keys on the STAGE screen (click the stage once first)
-`T` player history · `L` coming up · `K` auction hall (all tables) · `R` recent sales · `E` most expensive · `P` purses · `U` unsold · `Q` squads · `Space` back to live · `M` voice on/off · `H` help
+`1-9, 0` that team's full squad (1=CSK, 2=MI, 3=RCB, 4=KKR, 5=SRH, 6=DC, 7=PBKS, 8=RR, 9=GT, 0=LSG) · `G` upcoming players set by set (press again for more sets) · `T` player history · `L` coming up · `K` auction hall (all tables) · `R` recent sales · `E` most expensive · `P` purses · `U` unsold · `Q` squads · `Space` back to live · `M` voice on/off · `H` help
 
 Between players, if nobody touches anything for 12 s, the stage rotates through the hall, sales, top buys, list, purses and squads by itself.
 
