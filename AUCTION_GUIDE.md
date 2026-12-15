@@ -9,7 +9,9 @@ Two screens, same browser, same website address:
 
 **Important:** the desk and the stage talk through the browser's own memory, so they must be in the **same browser**. OBS has its own separate memory, so a stage inside an OBS Browser Source will NOT see a desk opened in Edge.
 **Safest setup:** open DESK in one Edge window and STAGE in another Edge window (same Edge, same profile, not InPrivate). In OBS use **Window Capture** on the STAGE window. Shortcut keys then also work on the stage window.
-The page shows only what is typed on the DESK. There is no automatic feed of the real auction, so someone must follow the TV and type the bids.
+**Data now comes automatically from Cricbuzz** (Auction Tracker, via the paid RapidAPI key): teams, purses, squads, sold and unsold players, the up-next list and the sold/unsold announcements. It runs on the **DESK page**, so keep DESK open from before 11:00 until the end. The DESK shows a green line "Connected · last update …". The Cricbuzz key must be saved in Settings of the cricket page on the same website address and browser.
+Cricbuzz gives results (who bought whom, for how much), not every single bid in between. If bids on the block are not shown by the feed, tap the team number key on the DESK for each paddle as before; the feed will correct the final price and purse by itself.
+You can always fix anything by hand on the DESK.
 
 ## Before the auction (30 min earlier)
 1. Open **DESK**. Press **"Fill with demo data"** once to practise, then **Reset everything** (bottom) before going live.

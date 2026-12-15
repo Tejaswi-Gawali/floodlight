@@ -503,7 +503,7 @@ function effectivePage(S){
 function lotHTML(S){
   var L = S.lot;
   if(!L){
-    return '<div class="lot"><div class="midrow"><div class="ann-slot"></div><div class="waiting" style="flex:1"><div class="big" style="font-size:calc(var(--u)*6.4)">NEXT PLAYER COMING UP</div><div class="small">Bids and results appear here as they happen</div></div></div></div>';
+    return '<div class="lot"><div class="midrow"><div class="ann-slot"></div><div class="waiting" style="flex:1"><div class="big" style="font-size:calc(var(--u)*5.6)">' + esc(S.feedStatus ? S.feedStatus.toUpperCase() : "NEXT PLAYER COMING UP") + '</div><div class="small">' + (S.feedResume > Date.now() ? "Starts at " + esc(new Date(S.feedResume).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})) : "Bids and results appear here as they happen") + '</div></div></div></div>';
   }
   var lead = L.team ? teamOf(S, L.team) : null, flag = flagUrl(L.country);
   var style = lead ? "--c1:" + lead.c1 + ";--c2:" + lead.c2 : "";
@@ -809,12 +809,12 @@ function annHook(S, L){
     annTimers.push(setTimeout(function(){ var l2 = load().lot; if(l2 && l2.status === "block" && l2.pid + ":" + l2.bid === snap){ annHit("tap"); annSay("<b>" + esc(fmt(l2.bid)) + "</b>… going twice!", spoken(l2.bid) + ", going twice.", ""); } }, 15000));
     return;
   }
-  if(prev && prev.pid === cur.pid && prev.status === "block" && cur.status === "sold" && lead){
+  if(cur.status === "sold" && lead && ((prev && prev.pid === cur.pid && prev.status === "block") || (L.soldAt && Date.now() - L.soldAt < 9000 && (!prev || prev.pid !== cur.pid || prev.status !== cur.status)))){
     annClear(); annHit("hit");
     annSay('SOLD! <b>' + esc(L.name) + '</b> goes to <b>' + esc(lead.name) + '</b> for <b>' + esc(fmt(cur.bid)) + '</b>!', "Sold! " + L.name + " goes to " + lead.name + " for " + spoken(cur.bid) + "!", "");
     return;
   }
-  if(prev && prev.pid === cur.pid && prev.status === "block" && cur.status === "unsold"){
+  if(cur.status === "unsold" && ((prev && prev.pid === cur.pid && prev.status === "block") || (L.soldAt && Date.now() - L.soldAt < 9000 && (!prev || prev.pid !== cur.pid || prev.status !== cur.status)))){
     annClear(); annSay(esc(L.name) + " goes <b>unsold</b>. Maybe in the accelerated round.", L.name + " goes unsold.", "");
   }
 }
@@ -855,7 +855,7 @@ function renderDesk(){
   var poolNames = S.pool.slice(0, 400).map(function(p){ return '<option value="' + esc(p.name) + '">'; }).join("");
   el.innerHTML =
     '<div class="dh"><h1><b>AUCTION</b> DESK</h1><div class="links"><a href="?view=stage' + (CHANNEL ? "&channel=" + encodeURIComponent(CHANNEL) : "") + '" target="_blank">Open the stage view ↗</a></div></div>' +
-    '<div class="card"><h2>1 · PUT A PLAYER ON THE BLOCK</h2>' +
+    feedCardHTML() + '<div class="card"><h2>1 · PUT A PLAYER ON THE BLOCK</h2>' +
       '<div class="row2"><div><label>Player (type or pick from your list)</label><input type="text" id="fName" list="poolNames" autocomplete="off" placeholder="e.g. Player name"><datalist id="poolNames">' + poolNames + '</datalist></div>' +
       '<div><label>Role</label><select id="fRole"><option></option><option>Batter</option><option>Bowler</option><option>All-rounder</option><option>Wicketkeeper</option></select></div>' +
       '<div><label>Country</label><input type="text" id="fCountry" placeholder="India"></div><div><label>Base price</label><input type="text" id="fBase" placeholder="2 cr or 75 l"></div></div>' +
@@ -900,6 +900,7 @@ function renderDesk(){
   $("bPool").onclick = function(){ applyPool($("tPool").value); $("tPool").value = ""; };
   $("bLadder").onclick = function(){ var q = load(); q.ladder = $("tLadder").value.trim() || q.ladder; save(q); toast("Steps saved"); };
   $("bDemo").onclick = function(){ if(confirm("Replace everything with practice data?")) { demoData(); } };
+  feedBind();
   $("bReset").onclick = function(){ if(confirm("Erase all auction data (teams, list, sales)? This cannot be undone.")){ try { localStorage.removeItem(KEY); } catch(e){} renderDesk(); } };
   $("bExport").onclick = function(){ var t = localStorage.getItem(KEY) || "{}"; try { navigator.clipboard.writeText(t).then(function(){ toast("Backup copied: paste it somewhere safe"); }, function(){ prompt("Copy this backup:", t); }); } catch(e){ prompt("Copy this backup:", t); } };
   $("bImport").onclick = function(){ var t = prompt("Paste the backup text here:"); if(!t) return; try { var s = JSON.parse(t); if(s && s.v === 1){ save(s); toast("Backup restored"); } else toast("That is not a backup from this page"); } catch(e){ toast("That is not a backup from this page"); } };
@@ -916,6 +917,143 @@ function deskKeys(){
     else if(c === "KeyN") nextFromPool();
   });
 }
+
+/* ============================ automatic feed from Cricbuzz (runs on the DESK page) ============================ */
+var FEED_HOST = "cricbuzz-cricket.p.rapidapi.com", feedCfg = {on: true, t: "ipl", y: "2027"}, feedGood = "", feedBusy = {}, feedNext = {}, feedCalls = 0, feedErr = "", feedOkAt = 0, feedState = "";
+var FEED_EVERY = {live: 8000, sold: 12000, teams: 30000, unsold: 45000, upcoming: 90000};
+try { var fc0 = JSON.parse(localStorage.getItem("floodlight_auction_feed") || "null"); if(fc0 && fc0.t) feedCfg = fc0; } catch(e){}
+function feedSave(){ try { localStorage.setItem("floodlight_auction_feed", JSON.stringify(feedCfg)); } catch(e){} }
+function feedKeys(){
+  var raw = ""; try { raw = localStorage.getItem("floodlight_rapidapi_key") || ""; } catch(e){}
+  var ks = raw.split(/[\s,;]+/).filter(Boolean);
+  if(feedGood && ks.indexOf(feedGood) > -1) ks = [feedGood].concat(ks.filter(function(k){ return k !== feedGood; }));
+  return ks;
+}
+async function feedGet(path){
+  var ks = feedKeys(); if(!ks.length) throw new Error("no Cricbuzz key saved on this address (add it in Settings on the cricket page)");
+  var url = "https://" + FEED_HOST + "/auction/v1/" + path + (path.indexOf("?") > -1 ? "&" : "?") + "tournament=" + encodeURIComponent(feedCfg.t) + "&year=" + encodeURIComponent(feedCfg.y), last = "";
+  for(var i = 0; i < ks.length; i++){
+    try {
+      var ctl = new AbortController(), to = setTimeout(function(){ ctl.abort(); }, 15000);
+      feedCalls++;
+      var r = await fetch(url, {headers: {"x-rapidapi-key": ks[i], "x-rapidapi-host": FEED_HOST}, signal: ctl.signal}); clearTimeout(to);
+      if(r.ok){ feedGood = ks[i]; return await r.json(); }
+      last = "HTTP " + r.status;
+    } catch(e){ last = String((e && e.message) || e); }
+  }
+  throw new Error(last || "failed");
+}
+function moneyL(x){ var m = String(x || "").replace(/[₹,\s]/g, "").match(/^([0-9.]+)(cr|l)/i); return m ? Math.round((/^c/i.test(m[2]) ? +m[1] * 100 : +m[1]) * 100) / 100 : 0; }
+function cbRole(r){ r = String(r || ""); return /wk|wicket/i.test(r) ? "Wicketkeeper" : /all/i.test(r) ? "All-rounder" : /bowl/i.test(r) ? "Bowler" : "Batter"; }
+function cbIntro(p){ return Array.isArray(p.playerIntro) ? p.playerIntro.slice(0, 3).join(" · ") : ""; }
+function cbRec(S, p){
+  var t = teamOf(S, p.playsForTeam);
+  return {pid: "cb" + p.playerId, name: p.playerName, role: cbRole(p.role), country: p.country || "India", team: t ? t.id : "", price: moneyL(p.auctionPrice), base: moneyL(p.basePrice), set: "", stats: cbIntro(p)};
+}
+function cbLot(rec, status){
+  return {pid: rec.pid, name: rec.name, role: rec.role, country: rec.country, base: rec.base, set: "", past: "", stats: rec.stats || "", bid: rec.price || rec.base, team: rec.team || null,
+          history: rec.team && rec.price ? [{team: rec.team, bid: rec.price}] : [], status: status, at: Date.now(), soldAt: status === "block" ? undefined : Date.now()};
+}
+async function feedRun(kind){
+  if(kind === "teams"){
+    var j = await feedGet("teams"), S = load(), stale = [];
+    (j.auctionTeamsList || []).forEach(function(x){
+      var t = teamOf(S, x.teamName); if(!t) return;
+      t.cbId = x.teamId; t.purse = moneyL(x.purseRemaining); t.players = +x.playersBought || 0; t.overseas = +x.playerSlotsOverseas || 0;
+      t.maxPlayers = +x.maxPlayers || t.maxPlayers; t.maxOverseas = +x.maxOverseasPlayers || t.maxOverseas;
+      if(t._cbCount !== t.players){ t._cbCount = t.players; stale.push(t.id); }
+    });
+    save(S);
+    for(var i = 0; i < stale.length; i++){
+      var tt = teamOf(load(), stale[i]); if(!tt || !tt.cbId) continue;
+      var d = await feedGet("team/" + tt.cbId), names = [];
+      ["battersList", "wkBattersList", "bowlersList", "allroundersList"].forEach(function(k){ (d[k] || []).forEach(function(p){ names.push(p.playerName); }); });
+      var S2 = load(), t2 = teamOf(S2, stale[i]); if(!t2) continue;
+      var boughtNow = {}; S2.sold.forEach(function(r){ if(r.team === t2.id) boughtNow[r.name] = 1; });
+      t2.retained = names.filter(function(n){ return !boughtNow[n]; }).join("; "); save(S2);
+    }
+    return;
+  }
+  if(kind === "sold" || kind === "unsold"){
+    var j2 = await feedGet("players/" + kind), S3 = load(), list = (j2.auctionPlayersList || []).slice().reverse(), arr = kind === "sold" ? S3.sold : S3.unsold, init = !(S3.feedInit && S3.feedInit[kind]), news = [];
+    list.forEach(function(p){
+      var rec = cbRec(S3, p); if(arr.some(function(r){ return r.pid === rec.pid; })) return;
+      if(kind === "sold" && !rec.team) return;
+      arr.push(rec); news.push(rec);
+      S3.pool = S3.pool.filter(function(q){ return q.pid !== rec.pid && q.name !== rec.name; });
+    });
+    S3.feedInit = S3.feedInit || {}; S3.feedInit[kind] = true;
+    if(!init && news.length){ var lastRec = news[news.length - 1]; S3.lot = cbLot(lastRec, kind === "sold" ? "sold" : "unsold"); }
+    save(S3); return;
+  }
+  if(kind === "upcoming"){
+    var j3 = await feedGet("players/upcoming"), S4 = load();
+    var done = {}; S4.sold.concat(S4.unsold).forEach(function(r){ done[r.pid] = 1; });
+    S4.pool = (j3.auctionPlayersList || []).filter(function(p){ return !done["cb" + p.playerId] && !(S4.lot && S4.lot.pid === "cb" + p.playerId); }).map(function(p){
+      return {pid: "cb" + p.playerId, name: p.playerName, role: cbRole(p.role), country: p.country || "India", base: moneyL(p.basePrice) || 20, set: "", past: "", stats: cbIntro(p)};
+    });
+    save(S4); return;
+  }
+  // live
+  var j4 = await feedGet("players/live"), S5 = load();
+  feedState = j4.state || ""; S5.feedState = feedState; S5.feedStatus = j4.currentStatus || ""; S5.feedResume = +j4.auctionResumeTime || 0;
+  try { localStorage.setItem("floodlight_auction_rawlive", JSON.stringify({at: new Date().toISOString(), live: j4}).slice(0, 250000)); } catch(e){}
+  var cand = feedFindLive(j4);
+  if(cand){
+    var rec2 = cbRec(S5, cand), L = S5.lot, pbid = moneyL(cand.currentBid || cand.bidPrice || cand.currentPrice || cand.auctionPrice) || rec2.base;
+    var tm = teamOf(S5, cand.leadingTeam || cand.biddingTeam || cand.playsForTeam || ""); rec2.price = pbid; rec2.team = tm ? tm.id : "";
+    if(!L || L.pid !== rec2.pid || L.status !== "block"){ S5.lot = cbLot(rec2, "block"); }
+    else if(L.bid !== pbid || (L.team || "") !== rec2.team){ L.bid = pbid; L.team = rec2.team || L.team; L.history.push({team: L.team, bid: pbid}); }
+  }
+  save(S5);
+}
+// the live reply while an auction is running is not documented: look for the player that is on the block in whatever shape it comes
+function feedFindLive(o, key, depth){
+  depth = depth || 0; if(!o || typeof o !== "object" || depth > 6) return null;
+  if(!Array.isArray(o) && o.playerName){
+    var st = String(o.auctionStatus || "");
+    if(/live|bidding|block|current|ongoing|progress/i.test(st) || (/current|live|block|ongoing/i.test(key || "") && !/sold|unsold|traded|retained|unauction/i.test(st))) return o;
+    return null;
+  }
+  var ks = Object.keys(o);
+  for(var i = 0; i < ks.length; i++){ if(ks[i] === "appIndex" || ks[i] === "editorsPickPlayersList") continue; var r = feedFindLive(o[ks[i]], ks[i], depth + 1); if(r) return r; }
+  return null;
+}
+function feedMsg(){
+  var el = $("feedMsg"); if(!el) return;
+  var t = feedOkAt ? new Date(feedOkAt).toLocaleTimeString() : "-";
+  el.textContent = !feedCfg.on ? "Feed is OFF. Everything is typed by hand." : (feedErr ? "Problem: " + feedErr + " (trying again). Last good update " + t : "Connected · last update " + t + " · auction state: " + (feedState || "…") + " · calls this session: " + feedCalls);
+  el.style.color = feedErr && feedCfg.on ? "#ff9a9a" : "#9fe3a8";
+}
+function feedTick(){
+  if(!feedCfg.on){ feedMsg(); return; }
+  var now = Date.now(), mult = feedState === "end" ? 6 : feedState === "upcoming" ? 3 : 1;
+  Object.keys(FEED_EVERY).forEach(function(k){
+    if(feedBusy[k] || now < (feedNext[k] || 0)) return;
+    feedBusy[k] = true; feedNext[k] = now + FEED_EVERY[k] * mult;
+    feedRun(k).then(function(){ feedErr = ""; feedOkAt = Date.now(); }).catch(function(e){ feedErr = String((e && e.message) || e); feedNext[k] = Date.now() + 20000; }).then(function(){ feedBusy[k] = false; feedMsg(); });
+  });
+}
+function feedStart(){
+  var n = Date.now(); feedNext = {live: n, sold: n + 1500, teams: n + 3000, unsold: n + 6000, upcoming: n + 9000};
+  setInterval(feedTick, 1000);
+}
+function feedCardHTML(){
+  return '<div class="card"><h2>AUTOMATIC DATA FROM CRICBUZZ</h2><div class="btns" style="align-items:center"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="feedOn"' + (feedCfg.on ? " checked" : "") + '> Fetch the auction automatically</label>' +
+    '<select id="feedT"><option value="ipl">IPL</option><option value="wpl">WPL</option><option value="sa20">SA20</option></select><input id="feedY" type="text" value="' + esc(feedCfg.y) + '" style="width:80px">' +
+    '<button class="btn dim" id="feedRaw">Copy raw live data</button></div><div id="feedMsg" style="margin-top:6px;font-size:13px"></div>' +
+    '<div class="hint" style="margin-top:4px;font-size:12px;opacity:.7">Teams, purses, squads, sold and unsold players and the up-next list come from Cricbuzz by themselves. Keep this DESK page open. You can still fix anything by hand below.</div></div>';
+}
+function feedBind(){
+  if(!$("feedOn")) return;
+  $("feedT").value = feedCfg.t;
+  $("feedOn").onchange = function(){ feedCfg.on = this.checked; feedSave(); feedMsg(); };
+  $("feedT").onchange = function(){ feedCfg.t = this.value; feedSave(); feedStart2(); };
+  $("feedY").onchange = function(){ feedCfg.y = String(this.value).trim() || "2027"; feedSave(); feedStart2(); };
+  $("feedRaw").onclick = function(){ var t = localStorage.getItem("floodlight_auction_rawlive") || "nothing yet"; try { navigator.clipboard.writeText(t).then(function(){ toast("Copied"); }, function(){ prompt("Copy this:", t); }); } catch(e){ prompt("Copy this:", t); } };
+  feedMsg();
+}
+function feedStart2(){ var n = Date.now(); feedNext = {live: n, sold: n + 1000, teams: n + 2000, unsold: n + 3000, upcoming: n + 4000}; var S = load(); S.feedInit = {}; S.sold = []; S.unsold = []; S.lot = null; save(S); }
 
 /* ============================ self-running demo (?view=stage&demo=1) ============================ */
 var DEMO_PL = [["Virat Kohli","Batter","India",200,"1","RCB 10 Cr 2024; RCB 8 Cr 2022","Demo figures only"],["Jasprit Bumrah","Bowler","India",200,"1","MI 9 Cr 2024; MI 7 Cr 2022","Demo figures only"],["Rishabh Pant","Wicketkeeper","India",200,"1","DC 12 Cr 2024","Demo figures only"],
@@ -958,6 +1096,7 @@ if(VIEW === "desk"){
   document.addEventListener("click", function(e){ if(e.target && e.target.closest && e.target.closest("button")) setTimeout(function(){ deskTick(true); }, 30); });
   document.addEventListener("focusout", function(){ setTimeout(function(){ deskTick(false); }, 200); });
   deskKeys();
+  feedStart();
 } else {
   document.title = "Auction Live";
   if(DEMO) demoStart();
