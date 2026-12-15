@@ -37,3 +37,6 @@ Between players, if nobody touches anything for 12 s, the stage rotates through 
 - Back up: DESK → **Copy backup** copies everything; keep it in Notepad now and then.
 
 Everything is typed by hand; numbers can lag the TV a few seconds. The stage already carries the "fan-made, not official" notice. Keep it.
+
+## Shortcut keys: when do they work?
+Any time, not only in the real auction. Two rules: (1) the keys go to the **stage page**, so click on it once first; (2) in **OBS** a Browser Source does not receive keys unless you right-click it → **Interact**. Easier: open the stage in a normal Edge window, press the keys there, and let OBS capture that window (or keep Interact open).
