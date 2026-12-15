@@ -747,7 +747,22 @@ function annNode(){
     '<div class="say" id="annSay"></div></div>';
   annEl0 = d; return d;
 }
-function voiceOn(){ var S = load(); return localStorage.getItem("floodlight_auction_voice") !== "0"; }
+function voiceOn(){ var S = load(); return localStorage.getItem("floodlight_auction_voice") === "1"; }
+function setVoice(on){
+  try { localStorage.setItem("floodlight_auction_voice", on ? "1" : "0"); } catch(e){}
+  if(!on && window.speechSynthesis){ try { speechSynthesis.cancel(); } catch(e){} }
+  var b = $("voiceBtn"); if(b){ b.textContent = on ? "🔊 SOUND ON" : "🔇 SOUND OFF"; b.style.background = on ? "rgba(20,120,50,.85)" : "rgba(0,0,0,.55)"; }
+  if(on) speak("Sound on.");
+}
+function voiceButton(){
+  if($("voiceBtn")) return;
+  var b = document.createElement("button"); b.id = "voiceBtn";
+  b.style.cssText = "position:fixed;right:8px;bottom:34px;z-index:45;padding:3px 10px;border:1px solid rgba(255,255,255,.35);border-radius:14px;color:#fff;font:600 12px sans-serif;letter-spacing:.06em;cursor:pointer;opacity:.45";
+  b.onmouseenter = function(){ b.style.opacity = "1"; }; b.onmouseleave = function(){ b.style.opacity = ".45"; };
+  b.onclick = function(e){ e.stopPropagation(); setVoice(!voiceOn()); b.blur(); };
+  document.body.appendChild(b); setVoice0(b);
+}
+function setVoice0(b){ var on = voiceOn(); b.textContent = on ? "🔊 SOUND ON" : "🔇 SOUND OFF"; b.style.background = on ? "rgba(20,120,50,.85)" : "rgba(0,0,0,.55)"; }
 function speak(t){
   if(!voiceOn() || !window.speechSynthesis) return;
   try {
@@ -844,8 +859,7 @@ function stageKeys(){
       if(root) root.appendChild(helpEl); return;
     }
     if(helpEl && helpEl.parentNode){ helpEl.parentNode.removeChild(helpEl); }
-    if(c === "KeyM"){ var on = voiceOn(); localStorage.setItem("floodlight_auction_voice", on ? "0" : "1");
-      annSay(on ? "Voice off." : "Voice on. I will announce every bid.", on ? "" : "Voice on. I will announce every bid.", ""); return; }
+    if(c === "KeyM"){ setVoice(!voiceOn()); return; }
     if(c === "Space" || c === "Escape" || c === "KeyV"){ keyPage = ""; e.preventDefault(); renderStage(true); return; }
     var dm = /^(Digit|Numpad)(\d)$/.exec(c);
     if(dm){ var S0 = load(), tt = S0.teams[dm[2] === "0" ? 9 : +dm[2] - 1]; if(tt){ var want = "squad:" + tt.id; keyPage = keyPage === want ? "" : want; keyPageAt = Date.now(); renderStage(true); } return; }
@@ -1144,7 +1158,7 @@ if(VIEW === "desk"){
 } else {
   document.title = "Auction Live";
   if(DEMO) demoStart();
-  renderStage(true); stageKeys();
+  renderStage(true); stageKeys(); voiceButton();
   if(!DEMO && !SCORER_MODE_NA) feedStart();
   window.addEventListener("storage", function(e){ if(e.key === KEY) renderStage(false); });
   setInterval(function(){ renderStage(false); }, 500);
