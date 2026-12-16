@@ -949,7 +949,7 @@ function deskKeys(){
 
 /* ============================ automatic feed from Cricbuzz (runs on the DESK page) ============================ */
 var FEED_HOST = "cricbuzz-cricket.p.rapidapi.com", feedCfg = {on: true, t: "ipl", y: "2027"}, feedGood = "", feedBusy = {}, feedNext = {}, feedCalls = 0, feedErr = "", feedOkAt = 0, feedState = "";
-var FEED_EVERY = {live: 15000, sold: 15000, teams: 15000, unsold: 30000, upcoming: 30000}, FEED_ID = String(Math.random()).slice(2), FEED_LOCK = "floodlight_auction_feedlock", feedOther = false, feedErrSince = 0, feedPl = {};
+var FEED_EVERY = {live: 6000, sold: 60000, teams: 30000, unsold: 60000, upcoming: 60000}, FEED_ID = String(Math.random()).slice(2), FEED_LOCK = "floodlight_auction_feedlock", feedOther = false, feedErrSince = 0, feedPl = {};
 try { var fc0 = JSON.parse(localStorage.getItem("floodlight_auction_feed") || "null"); if(fc0 && fc0.t) feedCfg = fc0; } catch(e){}
 function feedSave(){ try { localStorage.setItem("floodlight_auction_feed", JSON.stringify(feedCfg)); } catch(e){} }
 function feedKeys(){
@@ -1027,12 +1027,36 @@ async function feedRun(kind){
   var j4 = await feedGet("players/live"), S5 = load();
   feedState = j4.state || ""; S5.feedState = feedState; S5.feedStatus = j4.currentStatus || ""; S5.feedResume = +j4.auctionResumeTime || 0;
   try { localStorage.setItem("floodlight_auction_rawlive", JSON.stringify({at: new Date().toISOString(), live: j4}).slice(0, 250000)); } catch(e){}
+  var sold0 = 0;
+  (j4.recentPlayersList || []).slice().reverse().forEach(function(p){
+    var st = String(p.auctionStatus || "").toLowerCase(), kind = /unsold/.test(st) ? "unsold" : /sold|traded/.test(st) ? "sold" : "";
+    if(!kind) return;
+    var rc = cbRec(S5, p), arr = kind === "sold" ? S5.sold : S5.unsold;
+    if(arr.some(function(r){ return r.pid === rc.pid; })) return;
+    if(kind === "sold" && !rc.team) return;
+    arr.push(rc); sold0++;
+    S5.pool = S5.pool.filter(function(q){ return q.pid !== rc.pid && q.name !== rc.name; });
+    if(S5.feedInit && S5.feedInit[kind]){ S5.lot = cbLot(rc, kind); setTimeout(function(){ feedPlayerInfo(rc.pid); }, 50); }
+  });
+  if(sold0) feedNext.teams = Date.now();
   var cand = feedFindLive(j4);
   if(cand){
-    var rec2 = cbRec(S5, cand), L = S5.lot, pbid = moneyL(cand.currentBid || cand.bidPrice || cand.currentPrice || cand.auctionPrice) || rec2.base;
-    var tm = teamOf(S5, cand.leadingTeam || cand.biddingTeam || cand.playsForTeam || ""); rec2.price = pbid; rec2.team = tm ? tm.id : "";
-    if(!L || L.pid !== rec2.pid || L.status !== "block"){ S5.lot = cbLot(rec2, "block"); setTimeout(function(){ feedPlayerInfo(rec2.pid); }, 50); }
-    else if(L.bid !== pbid || (L.team || "") !== rec2.team){ L.bid = pbid; L.team = rec2.team || L.team; L.history.push({team: L.team, bid: pbid}); }
+    var rec2 = cbRec(S5, cand), L = S5.lot;
+    var bids = (cand.bids || []).slice().reverse().map(function(b){ var t = teamOf(S5, b.bidTeamName); return {team: t ? t.id : "", bid: moneyL(b.bidPrice)}; }).filter(function(b){ return b.team && b.bid; });
+    rec2.price = 0; rec2.team = "";
+    if(!L || L.pid !== rec2.pid || L.status !== "block"){ S5.lot = cbLot(rec2, "block"); L = S5.lot; setTimeout(function(){ feedPlayerInfo(rec2.pid); }, 50); }
+    var have = L.history.length, fresh = bids.slice(have);
+    if(fresh.length){
+      // bids that happened between two checks are replayed one after another so none is skipped on screen
+      var instant = fresh.slice(0, Math.max(0, fresh.length - 5)), spaced = fresh.slice(instant.length), lpid = L.pid, base = have + instant.length;
+      instant.forEach(function(x){ L.history.push(x); L.bid = x.bid; L.team = x.team; });
+      spaced.forEach(function(x, i){
+        setTimeout(function(){
+          var S6 = load(), L2 = S6.lot; if(!L2 || L2.pid !== lpid || L2.status !== "block" || L2.history.length > base + i) return;
+          L2.history.push(x); L2.bid = x.bid; L2.team = x.team; save(S6);
+        }, 400 + i * 800);
+      });
+    }
   }
   save(S5);
 }
