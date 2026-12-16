@@ -949,7 +949,7 @@ function deskKeys(){
 
 /* ============================ automatic feed from Cricbuzz (runs on the DESK page) ============================ */
 var FEED_HOST = "cricbuzz-cricket.p.rapidapi.com", feedCfg = {on: true, t: "ipl", y: "2027"}, feedGood = "", feedBusy = {}, feedNext = {}, feedCalls = 0, feedErr = "", feedOkAt = 0, feedState = "";
-var FEED_EVERY = {live: 10000, sold: 15000, teams: 30000, unsold: 30000, upcoming: 30000}, FEED_ID = String(Math.random()).slice(2), FEED_LOCK = "floodlight_auction_feedlock", feedOther = false, feedErrSince = 0, feedPl = {};
+var FEED_EVERY = {live: 30000, sold: 30000, teams: 30000, unsold: 30000, upcoming: 30000}, FEED_ID = String(Math.random()).slice(2), FEED_LOCK = "floodlight_auction_feedlock", feedOther = false, feedErrSince = 0, feedPl = {};
 try { var fc0 = JSON.parse(localStorage.getItem("floodlight_auction_feed") || "null"); if(fc0 && fc0.t) feedCfg = fc0; } catch(e){}
 function feedSave(){ try { localStorage.setItem("floodlight_auction_feed", JSON.stringify(feedCfg)); } catch(e){} }
 function feedKeys(){
@@ -1076,7 +1076,8 @@ function feedTick(){
   try { lk = JSON.parse(localStorage.getItem(FEED_LOCK) || "null"); } catch(e){}
   if(lk && lk.id !== FEED_ID && now - lk.at < 45000){ feedOther = true; feedMsg(); return; }
   feedOther = false; try { localStorage.setItem(FEED_LOCK, JSON.stringify({id: FEED_ID, at: now})); } catch(e){}
-  var mult = feedState === "end" ? 6 : feedState === "upcoming" ? 3 : 1;
+  var mult = feedState === "end" ? 6 : 1;
+  if(feedState === "upcoming"){ var rs = (load().feedResume || 0) - now; mult = rs > 1200000 ? 4 : 1; }
   Object.keys(FEED_EVERY).forEach(function(k){
     if(feedBusy[k] || now < (feedNext[k] || 0)) return;
     feedBusy[k] = true; feedNext[k] = now + FEED_EVERY[k] * mult;
