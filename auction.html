@@ -949,7 +949,7 @@ function deskKeys(){
 
 /* ============================ automatic feed from Cricbuzz (runs on the DESK page) ============================ */
 var FEED_HOST = "cricbuzz-cricket.p.rapidapi.com", feedCfg = {on: true, t: "ipl", y: "2027"}, feedGood = "", feedBusy = {}, feedNext = {}, feedCalls = 0, feedErr = "", feedOkAt = 0, feedState = "";
-var FEED_EVERY = {live: 30000, sold: 30000, teams: 30000, unsold: 30000, upcoming: 30000}, FEED_ID = String(Math.random()).slice(2), FEED_LOCK = "floodlight_auction_feedlock", feedOther = false, feedErrSince = 0, feedPl = {};
+var FEED_EVERY = {live: 15000, sold: 15000, teams: 15000, unsold: 30000, upcoming: 30000}, FEED_ID = String(Math.random()).slice(2), FEED_LOCK = "floodlight_auction_feedlock", feedOther = false, feedErrSince = 0, feedPl = {};
 try { var fc0 = JSON.parse(localStorage.getItem("floodlight_auction_feed") || "null"); if(fc0 && fc0.t) feedCfg = fc0; } catch(e){}
 function feedSave(){ try { localStorage.setItem("floodlight_auction_feed", JSON.stringify(feedCfg)); } catch(e){} }
 function feedKeys(){
