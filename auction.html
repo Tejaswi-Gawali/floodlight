@@ -949,7 +949,7 @@ function deskKeys(){
 
 /* ============================ automatic feed from Cricbuzz (runs on the DESK page) ============================ */
 var FEED_HOST = "cricbuzz-cricket.p.rapidapi.com", feedCfg = {on: true, t: "ipl", y: "2027"}, feedGood = "", feedBusy = {}, feedNext = {}, feedCalls = 0, feedErr = "", feedOkAt = 0, feedState = "";
-var FEED_EVERY = {live: 6000, sold: 60000, teams: 30000, unsold: 60000, upcoming: 60000}, FEED_ID = String(Math.random()).slice(2), FEED_LOCK = "floodlight_auction_feedlock", feedOther = false, feedErrSince = 0, feedPl = {};
+var FEED_EVERY = {live: 6000, sold: 20000, teams: 30000, unsold: 60000, upcoming: 60000}, FEED_ID = String(Math.random()).slice(2), FEED_LOCK = "floodlight_auction_feedlock", feedOther = false, feedErrSince = 0, feedPl = {};
 try { var fc0 = JSON.parse(localStorage.getItem("floodlight_auction_feed") || "null"); if(fc0 && fc0.t) feedCfg = fc0; } catch(e){}
 function feedSave(){ try { localStorage.setItem("floodlight_auction_feed", JSON.stringify(feedCfg)); } catch(e){} }
 function feedKeys(){
@@ -1040,6 +1040,14 @@ async function feedRun(kind){
   });
   if(sold0) feedNext.teams = Date.now();
   var cand = feedFindLive(j4);
+  if(!cand){
+    // nothing is on the block now (break, or between players): never leave a finished player on the screen
+    var L0 = S5.lot;
+    if(L0 && L0.status === "block" && /^cb/.test(L0.pid)){
+      var hs = S5.sold.filter(function(r){ return r.pid === L0.pid; })[0], hu = S5.unsold.filter(function(r){ return r.pid === L0.pid; })[0];
+      if(hs) S5.lot = cbLot(hs, "sold"); else if(hu) S5.lot = cbLot(hu, "unsold"); else if(Date.now() - (L0.at || 0) > 20000) S5.lot = null;
+    }
+  }
   if(cand){
     var rec2 = cbRec(S5, cand), L = S5.lot;
     var bids = (cand.bids || []).slice().reverse().map(function(b){ var t = teamOf(S5, b.bidTeamName); return {team: t ? t.id : "", bid: moneyL(b.bidPrice)}; }).filter(function(b){ return b.team && b.bid; });
