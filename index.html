@@ -2302,7 +2302,7 @@
   <h3>Cricket data</h3>
   <p><b>A Cricbuzz key (the second box below) is enough on its own</b> — it finds the live match and supplies the score, batters, bowler, balls, commentary, win %, playing XI and full scorecard. A CricAPI key is optional; it only adds a second source for the score.</p>
   <p>Browsers can't read Google's scorecards or scrape scoreboard sites directly (CORS blocks it), but cricket data APIs work fine. Sign up free at <b>cricketdata.org/signup.aspx</b> (formerly CricAPI, no card needed) to get a key.</p>
-  <p style="margin-top:-8px;">Only needed if you have no Cricbuzz key. With a CricAPI key the match on screen refreshes every 10 seconds (about 420 requests an hour). When fewer than 300 requests are left it slows to once a minute, and when nothing is live it only checks every 5 minutes. To stop using CricAPI, empty this box and press the button. A red dot on ⚙ means credits are running low.</p>
+  <p style="margin-top:-8px;">Only needed if you have no Cricbuzz key. With a CricAPI key the match on screen refreshes every 30 seconds (about 120 requests an hour). When fewer than 300 requests are left it slows to once a minute, and when nothing is live it only checks every 5 minutes. To stop using CricAPI, empty this box and press the button. A red dot on ⚙ means credits are running low.</p>
   <label class="field-label" for="apiKeyInput">CricAPI / Cricket Data key(s)</label>
   <textarea class="field-input key-input" id="apiKeyInput" rows="3" placeholder="One key, or several — one per line or separated by commas" autocomplete="off" spellcheck="false"></textarea>
   <button class="btn" id="goLiveBtn">Fetch live cricket match</button>
@@ -3964,7 +3964,7 @@
   try { savedKey = localStorage.getItem("floodlight_cricapi_key") || ""; } catch(e){}
   if(savedKey){ $("apiKeyInput").value = savedKey; $("statusNote").textContent = "Saved key found — press Fetch to use it."; }
 
-  var CRICKET_POLL_MS = 10000;       // live score refresh: every 10 seconds
+  var CRICKET_POLL_MS = 30000;       // live score refresh: every 30 seconds
   var CRICKET_SLOW_POLL_MS = 60000;  // ...dropping to once a minute when the day's CricAPI requests run low
   var CRICKET_LOW_HITS = 300;
   var CRICKET_IDLE_POLL_MS = 300000; // nothing live yet: check for a match starting every 5 minutes
