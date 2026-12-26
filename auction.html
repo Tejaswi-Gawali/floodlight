@@ -948,7 +948,7 @@ function deskKeys(){
 }
 
 /* ============================ automatic feed from Cricbuzz (runs on the DESK page) ============================ */
-var FEED_HOST = "cricbuzz-cricket.p.rapidapi.com", feedCfg = {on: true, t: "ipl", y: "2027"}, feedGood = "", feedBusy = {}, feedNext = {}, feedCalls = 0, feedErr = "", feedOkAt = 0, feedState = "";
+var FEED_HOSTS = ["cricbuzz-cricket.p.rapidapi.com", "cricbuzz-cricket2.p.rapidapi.com"], FEED_HOST = FEED_HOSTS[0], feedCfg = {on: true, t: "ipl", y: "2027"}, feedGood = "", feedBusy = {}, feedNext = {}, feedCalls = 0, feedErr = "", feedOkAt = 0, feedState = "";
 var FEED_EVERY = {live: 6000, sold: 20000, teams: 30000, unsold: 60000, upcoming: 60000}, FEED_ID = String(Math.random()).slice(2), FEED_LOCK = "floodlight_auction_feedlock", feedOther = false, feedErrSince = 0, feedPl = {};
 try { var fc0 = JSON.parse(localStorage.getItem("floodlight_auction_feed") || "null"); if(fc0 && fc0.t) feedCfg = fc0; } catch(e){}
 function feedSave(){ try { localStorage.setItem("floodlight_auction_feed", JSON.stringify(feedCfg)); } catch(e){} }
@@ -960,15 +960,22 @@ function feedKeys(){
 }
 async function feedGet(path){
   var ks = feedKeys(); if(!ks.length) throw new Error("no Cricbuzz key saved on this address (add it in Settings on the cricket page)");
-  var url = "https://" + FEED_HOST + "/auction/v1/" + path + (path.indexOf("?") > -1 ? "&" : "?") + "tournament=" + encodeURIComponent(feedCfg.t) + "&year=" + encodeURIComponent(feedCfg.y), last = "";
+  var tail = "/auction/v1/" + path + (path.indexOf("?") > -1 ? "&" : "?") + "tournament=" + encodeURIComponent(feedCfg.t) + "&year=" + encodeURIComponent(feedCfg.y), last = "";
   for(var i = 0; i < ks.length; i++){
-    try {
-      var ctl = new AbortController(), to = setTimeout(function(){ ctl.abort(); }, 15000);
-      feedCalls++;
-      var r = await fetch(url, {headers: {"x-rapidapi-key": ks[i], "x-rapidapi-host": FEED_HOST}, signal: ctl.signal}); clearTimeout(to);
-      if(r.ok){ feedGood = ks[i]; return await r.json(); }
-      last = "HTTP " + r.status;
-    } catch(e){ last = String((e && e.message) || e); }
+    for(var h = 0; h < FEED_HOSTS.length; h++){
+      var host = FEED_HOSTS[h];
+      try {
+        var ctl = new AbortController(), to = setTimeout(function(){ ctl.abort(); }, 15000);
+        feedCalls++;
+        var r = await fetch("https://" + host + tail, {headers: {"x-rapidapi-key": ks[i], "x-rapidapi-host": host}, signal: ctl.signal}); clearTimeout(to);
+        if(r.ok){
+          feedGood = ks[i];
+          if(FEED_HOSTS[0] !== host){ FEED_HOSTS.splice(h, 1); FEED_HOSTS.unshift(host); }   // the host that works goes first next time
+          return await r.json();
+        }
+        last = "HTTP " + r.status;
+      } catch(e){ last = String((e && e.message) || e); }
+    }
   }
   throw new Error(last || "failed");
 }
