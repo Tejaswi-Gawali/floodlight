@@ -5617,7 +5617,7 @@
         try { msg = String((await res.json()).message || ""); } catch(e){}
         nosub = /not subscribed/i.test(msg);
         var rst = +res.headers.get("x-ratelimit-requests-reset"), waitMs;
-        if(nosub) waitMs = 24 * 3600000;
+        if(nosub) waitMs = 30 * 60000;
         else if(/quota|exceeded the (daily|monthly)/i.test(msg)) waitMs = Math.min(Math.max(rst > 0 ? rst * 1000 : 3600000, 5 * 60000), 24 * 3600000);
         else if(res.status === 429) waitMs = 20000;
         else waitMs = 10 * 60000;
@@ -6268,11 +6268,12 @@
   });
 
   // a link ending in #k=<key> saves the Cricbuzz key by itself (no pasting), then removes it from the address bar
+  var kImported = false;
   try{
     var kh = (location.hash || "").match(/^#k=(.+)$/);
     if(kh){
       var kk = parseKeys(decodeURIComponent(kh[1])).join("\n");
-      if(kk) localStorage.setItem("floodlight_rapidapi_key", kk);
+      if(kk){ localStorage.setItem("floodlight_rapidapi_key", kk); kImported = true; }
       history.replaceState(null, "", location.pathname + location.search);
     }
   } catch(e){}
@@ -6285,7 +6286,7 @@
     try { if(raw) localStorage.setItem("floodlight_rapidapi_key", raw); else localStorage.removeItem("floodlight_rapidapi_key"); } catch(e){}
     startCricbuzz(raw, true);
   });
-  if(!SCORER_MODE) startCricbuzz(savedCbKey);
+  if(!SCORER_MODE) startCricbuzz(savedCbKey, kImported);   // a freshly opened key link forgets any old "used up / not subscribed" marks
 
   /* ---------------- toss screen, rain delay, break badge, batter/bowler extras ---------------- */
   var tossDismissed = {}, tossUi = {id: null, landedAt: 0, revealTimer: null}, tossPreviewUntil = 0;
