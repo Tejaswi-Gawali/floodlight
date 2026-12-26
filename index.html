@@ -6267,6 +6267,15 @@
     if(m && d){ m._commText = undefined; lastCommentaryKey = null; applyCricbuzz(m, d); renderCricket(); }
   });
 
+  // a link ending in #k=<key> saves the Cricbuzz key by itself (no pasting), then removes it from the address bar
+  try{
+    var kh = (location.hash || "").match(/^#k=(.+)$/);
+    if(kh){
+      var kk = parseKeys(decodeURIComponent(kh[1])).join("\n");
+      if(kk) localStorage.setItem("floodlight_rapidapi_key", kk);
+      history.replaceState(null, "", location.pathname + location.search);
+    }
+  } catch(e){}
   var savedCbKey = "";
   try { savedCbKey = localStorage.getItem("floodlight_rapidapi_key") || ""; } catch(e){}
   $("cbKeyInput").value = savedCbKey;
